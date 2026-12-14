@@ -32,11 +32,11 @@ fun RankingScreen(vm: AppViewModel) {
     val info = Gamification.levelInfo(data.xp)
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Ranking", fontWeight = FontWeight.Bold) })
+        TopAppBar(title = { Text("◈ RANKING") })
         TabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("Liga") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("Rangos") })
-            Tab(tab == 2, { tab = 2 }, text = { Text("Logros") })
+            Tab(tab == 0, { tab = 0 }, text = { Text("LIGA", letterSpacing = 1.5.sp) })
+            Tab(tab == 1, { tab = 1 }, text = { Text("RANGOS", letterSpacing = 1.5.sp) })
+            Tab(tab == 2, { tab = 2 }, text = { Text("LOGROS", letterSpacing = 1.5.sp) })
         }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {

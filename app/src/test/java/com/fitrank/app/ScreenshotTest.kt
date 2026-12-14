@@ -43,7 +43,8 @@ class ScreenshotTest {
                 260, if (i > 0) listOf("Press de banca") else emptyList(),
             )
         }
-        return AppData(profile, routines, logs, xp = 4200, unlockedAchievements = setOf("first", "w10", "pr1", "vol10"))
+        return AppData(profile, routines, logs, xp = 4200, unlockedAchievements = setOf("first", "w10", "pr1", "vol10"),
+            questChecks = mapOf(today.toString() to setOf("water")))
     }
 
     private fun vm(): AppViewModel {
@@ -62,6 +63,8 @@ class ScreenshotTest {
     }
 
     @Test fun home() { val v = vm(); rule.setContent { FitRankTheme { HomeScreen(v, {}, {}, {}) } }; shot("1_inicio") }
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun homeFull() { val v = vm(); rule.setContent { FitRankTheme { HomeScreen(v, {}, {}, {}) } }; shot("1b_inicio_completo") }
     @Test fun routines() { val v = vm(); rule.setContent { FitRankTheme { RoutinesScreen(v, {}, {}) } }; shot("2_rutinas") }
     @Test fun workout() {
         val v = vm(); v.startWorkout(v.data.value.routines[0]); v.toggleSetDone(0, 0)

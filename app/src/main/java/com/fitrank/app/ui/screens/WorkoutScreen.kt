@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -212,10 +213,17 @@ private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
     val rankUp = result.after.rank != result.before.rank
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (levelUp) "🎉 ¡Subiste al nivel ${result.after.level}!" else "💪 ¡Entreno completado!") },
+        containerColor = Color(0xFF0A1630),
+        title = {
+            Column {
+                com.fitrank.app.ui.components.SystemLabel("◈ Notificación del sistema", color = com.fitrank.app.ui.theme.Cyan, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.height(8.dp))
+                Text(if (levelUp) "¡HAS SUBIDO DE NIVEL!\nNIVEL ${result.after.level}" else "MISIÓN COMPLETADA", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp))
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (rankUp) Text("${result.after.rank.emoji} Nuevo rango: ${result.after.rank.label}", color = result.after.rank.color, fontWeight = FontWeight.Bold)
+                if (rankUp) Text("${result.after.rank.emoji} Nuevo rango: ${result.after.rank.label} · Título: ${result.after.rank.title}", color = result.after.rank.color, fontWeight = FontWeight.Bold)
                 result.breakdown.lines.forEach { (label, xp) ->
                     Row { Text(label, Modifier.weight(1f)); Text("+$xp XP", fontWeight = FontWeight.Bold) }
                 }
@@ -226,11 +234,10 @@ private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
                     Gamification.achievements.firstOrNull { it.id == id }?.let { Text("🏅 Logro desbloqueado: ${it.emoji} ${it.title}") }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Nivel ${result.after.level}", fontWeight = FontWeight.Bold)
                 XpBar(result.after)
             }
         },
-        confirmButton = { Button(onClick = onDismiss) { Text("Genial") } },
+        confirmButton = { com.fitrank.app.ui.components.SystemButton("Aceptar", onDismiss) },
     )
 }
 

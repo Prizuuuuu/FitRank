@@ -24,7 +24,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fitrank.app.ui.screens.*
-import com.fitrank.app.ui.theme.FitRankTheme
+import com.fitrank.app.ui.theme.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +43,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab("home", "Inicio", Icons.Default.Home),
     Tab("routines", "Rutinas", Icons.Default.FitnessCenter),
-    Tab("learn", "Aprende", Icons.Default.MenuBook),
+    Tab("learn", "Archivo", Icons.Default.MenuBook),
     Tab("progress", "Progreso", Icons.Default.ShowChart),
     Tab("ranking", "Ranking", Icons.Default.EmojiEvents),
 )
@@ -62,8 +65,9 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
     fun go(route: String) = nav.navigate(route)
 
     Scaffold(
+        containerColor = Color.Transparent,
         bottomBar = {
-            if (showBar) NavigationBar {
+            if (showBar) NavigationBar(containerColor = Color(0xF2050C1C), tonalElevation = 0.dp) {
                 tabs.forEach { tab ->
                     NavigationBarItem(
                         selected = currentRoute == tab.route,
@@ -75,7 +79,11 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
                             }
                         },
                         icon = { Icon(tab.icon, tab.label) },
-                        label = { Text(tab.label) },
+                        label = { Text(tab.label.uppercase(), fontSize = 9.sp, letterSpacing = 1.sp, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Cyan, selectedTextColor = Cyan, indicatorColor = SystemBlue.copy(alpha = 0.25f),
+                            unselectedIconColor = Muted, unselectedTextColor = Muted,
+                        ),
                     )
                 }
             }

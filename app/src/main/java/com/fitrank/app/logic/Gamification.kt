@@ -17,15 +17,15 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** Rangos (ligas) que se desbloquean subiendo de nivel. */
-enum class Rank(val label: String, val minLevel: Int, val color: Color, val emoji: String) {
-    HIERRO("Hierro", 1, Color(0xFF8D99A6), "⚙️"),
-    BRONCE("Bronce", 5, Color(0xFFCD7F32), "🥉"),
-    PLATA("Plata", 10, Color(0xFFC0C7D0), "🥈"),
-    ORO("Oro", 15, Color(0xFFFFC94D), "🥇"),
-    PLATINO("Platino", 20, Color(0xFF5ED6C8), "💠"),
-    DIAMANTE("Diamante", 30, Color(0xFF7AB8FF), "💎"),
-    MAESTRO("Maestro", 40, Color(0xFFC77DFF), "🔮"),
-    LEYENDA("Leyenda", 50, Color(0xFFFF5A5A), "👑");
+enum class Rank(val label: String, val minLevel: Int, val color: Color, val emoji: String, val title: String, val motto: String) {
+    HIERRO("Hierro", 1, Color(0xFF8D99A6), "⚙️", "El Iniciado", "Tu camino comienza."),
+    BRONCE("Bronce", 5, Color(0xFFCD7F32), "🥉", "El Persistente", "La constancia ya es tu arma."),
+    PLATA("Plata", 10, Color(0xFFC0C7D0), "🥈", "El Forjado", "El hierro te ha dado forma."),
+    ORO("Oro", 15, Color(0xFFFFC94D), "🥇", "El Imparable", "Nada frena tu progreso."),
+    PLATINO("Platino", 20, Color(0xFF5ED6C8), "💠", "El Titán", "Tu fuerza inspira a otros."),
+    DIAMANTE("Diamante", 30, Color(0xFF7AB8FF), "💎", "El Inquebrantable", "Disciplina pura."),
+    MAESTRO("Maestro", 40, Color(0xFFC77DFF), "🔮", "El Arquitecto", "Diseñas tu propio cuerpo."),
+    LEYENDA("Leyenda", 50, Color(0xFFFF5A5A), "👑", "La Leyenda", "Tu nombre queda en el muro.");
 
     val next: Rank? get() = entries.getOrNull(ordinal + 1)
 

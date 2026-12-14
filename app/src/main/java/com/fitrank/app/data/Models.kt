@@ -18,10 +18,10 @@ enum class Muscle(val label: String, val emoji: String) {
 }
 
 @Serializable
-enum class Goal(val label: String, val description: String, val reps: Int, val sets: Int, val restSec: Int) {
-    FUERZA("Fuerza", "Pocas repeticiones, mucho peso", 5, 5, 150),
-    HIPERTROFIA("Ganar músculo", "Rango medio de repeticiones", 10, 4, 90),
-    RESISTENCIA("Resistencia / definir", "Más repeticiones, descansos cortos", 15, 3, 45),
+enum class Goal(val label: String, val description: String, val reps: Int, val sets: Int, val restSec: Int, val playerClass: String) {
+    FUERZA("Fuerza", "Pocas repeticiones, mucho peso", 5, 5, 150, "Guerrero"),
+    HIPERTROFIA("Ganar músculo", "Rango medio de repeticiones", 10, 4, 90, "Coloso"),
+    RESISTENCIA("Resistencia / definir", "Más repeticiones, descansos cortos", 15, 3, 45, "Explorador"),
 }
 
 @Serializable
@@ -106,4 +106,6 @@ data class AppData(
     val logs: List<WorkoutLog> = emptyList(),
     val xp: Int = 0,
     val unlockedAchievements: Set<String> = emptySet(),
+    /** Objetivos de la misión diaria completados: fecha ISO (yyyy-MM-dd) -> ids. */
+    val questChecks: Map<String, Set<String>> = emptyMap(),
 )

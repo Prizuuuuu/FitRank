@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fitrank.app.AppViewModel
 import com.fitrank.app.data.ExerciseCatalog
@@ -30,10 +31,10 @@ fun LearnScreen(onOpenExercise: (String) -> Unit) {
     var filter by remember { mutableStateOf<Muscle?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Aprende", fontWeight = FontWeight.Bold) })
+        TopAppBar(title = { Text("◈ ARCHIVO") })
         TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Ejercicios") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Consejos y trucos") })
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("EJERCICIOS", letterSpacing = 1.5.sp) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("CONSEJOS", letterSpacing = 1.5.sp) })
         }
         if (tab == 0) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { MuscleFilterRow(filter) { filter = it } }

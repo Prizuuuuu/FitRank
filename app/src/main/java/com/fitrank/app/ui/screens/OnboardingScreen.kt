@@ -21,7 +21,7 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var profile by remember { mutableStateOf(UserProfile()) }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { padding ->
         Column(
             Modifier.padding(padding).padding(24.dp).fillMaxSize(),
         ) {
@@ -54,11 +54,12 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.weight(1f)) { Text("Atrás") }
-                Button(
-                    onClick = { if (step < 2) step++ else onDone(profile) },
+                com.fitrank.app.ui.components.SystemButton(
+                    if (step < 2) "Siguiente" else "Despertar",
+                    { if (step < 2) step++ else onDone(profile) },
+                    Modifier.weight(1f),
                     enabled = canContinue,
-                    modifier = Modifier.weight(1f),
-                ) { Text(if (step < 2) "Siguiente" else "Crear mi plan") }
+                )
             }
         }
     }
@@ -74,9 +75,11 @@ private fun Title(title: String, subtitle: String) {
 
 @Composable
 fun ProfileStep(profile: UserProfile, onChange: (UserProfile) -> Unit) {
-    Text("💪 Bienvenido a FitRank", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    com.fitrank.app.ui.components.SystemLabel("● Sistema en línea", color = com.fitrank.app.ui.theme.Online, style = MaterialTheme.typography.labelSmall)
     Spacer(Modifier.height(8.dp))
-    Text("Entrena, gana XP, sube de nivel y escala en el ranking.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("BIENVENIDO,\nJUGADOR", style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(8.dp))
+    Text("[!] Has sido elegido para entrenar. Completa misiones diarias, gana XP, sube de nivel y desbloquea nuevos rangos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(24.dp))
     OutlinedTextField(
         value = profile.name,

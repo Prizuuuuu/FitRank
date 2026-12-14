@@ -42,7 +42,7 @@ fun RoutinesScreen(vm: AppViewModel, onEdit: (String) -> Unit, onStart: () -> Un
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Mis rutinas", fontWeight = FontWeight.Bold) },
+            title = { Text("◈ RUTINAS") },
             actions = {
                 IconButton(onClick = { confirmRegen = true }) { Icon(Icons.Default.Refresh, "Regenerar plan") }
                 IconButton(onClick = { onEdit("new") }) { Icon(Icons.Default.Add, "Nueva rutina") }

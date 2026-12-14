@@ -17,6 +17,7 @@ import com.fitrank.app.data.UserProfile
 import com.fitrank.app.data.WorkoutLog
 import com.fitrank.app.logic.Gamification
 import com.fitrank.app.logic.LevelInfo
+import com.fitrank.app.logic.PlayerSystem
 import com.fitrank.app.logic.RoutineGenerator
 import com.fitrank.app.logic.XpBreakdown
 import kotlinx.coroutines.Job
@@ -84,6 +85,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun resetAll() = viewModelScope.launch {
         cancelWorkout()
         repo.update { AppData() }
+    }
+
+    /** Marca o desmarca un hábito de la misión diaria de hoy (+/- XP). */
+    fun toggleQuestHabit(id: String) = viewModelScope.launch {
+        val key = LocalDate.now().toString()
+        repo.update { d ->
+            val current = d.questChecks[key].orEmpty()
+            val done = id in current
+            val updated = if (done) current - id else current + id
+            // Solo se guarda el historial de los últimos 60 días.
+            val pruned = (d.questChecks + (key to updated)).filterKeys { it >= LocalDate.now().minusDays(60).toString() }
+            d.copy(questChecks = pruned, xp = (d.xp + if (done) -PlayerSystem.HABIT_XP else PlayerSystem.HABIT_XP).coerceAtLeast(0))
+        }
     }
 
     // ---------------- Entreno en curso ----------------

@@ -35,7 +35,7 @@ fun ProgressScreen(vm: AppViewModel) {
     var menuOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Progreso", fontWeight = FontWeight.Bold) })
+        TopAppBar(title = { Text("◈ PROGRESO") })
         if (logs.isEmpty()) {
             Text("Aún no hay entrenos registrados. ¡Completa el primero para ver tu progreso!", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return

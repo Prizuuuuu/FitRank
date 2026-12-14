@@ -41,12 +41,12 @@ fun ProfileScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Perfil", fontWeight = FontWeight.Bold) },
+            title = { Text("◈ PERFIL") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
         )
         TabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("Estadísticas") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("Ajustes") })
+            Tab(tab == 0, { tab = 0 }, text = { Text("ESTADÍSTICAS", letterSpacing = 1.5.sp) })
+            Tab(tab == 1, { tab = 1 }, text = { Text("AJUSTES", letterSpacing = 1.5.sp) })
         }
         if (tab == 0) ProfileStats(vm) else ProfileSettings(vm, data.profile)
     }
@@ -78,6 +78,7 @@ private fun ProfileStats(vm: AppViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(p.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Nivel ${info.level} · ${info.rank.label}", color = info.rank.color, fontWeight = FontWeight.Bold)
+                    Text("🏛 ${info.rank.title} · ${p.goal.playerClass}", style = MaterialTheme.typography.bodySmall, color = com.fitrank.app.ui.theme.Cyan)
                     Text("${p.goal.label} · ${p.level.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
