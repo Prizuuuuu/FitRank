@@ -166,6 +166,8 @@ object Gamification {
         Achievement("lvl10", "Plata", "Alcanza el nivel 10", "🥈"),
         Achievement("lvl20", "Platino", "Alcanza el nivel 20", "💠"),
         Achievement("allmuscles", "Cuerpo completo", "Entrena los 10 grupos musculares", "🧍"),
+        Achievement("over10", "Siempre a más", "Cumple 10 sobrecargas progresivas", "⏫"),
+        Achievement("over50", "Progresión infinita", "Cumple 50 sobrecargas progresivas", "♾️"),
     )
 
     fun computeUnlocked(data: AppData, today: LocalDate): Set<String> {
@@ -189,6 +191,9 @@ object Gamification {
             if (level >= 10) add("lvl10")
             if (level >= 20) add("lvl20")
             if (muscles.size >= 10) add("allmuscles")
+            val overloads = logs.sumOf { it.overloads.size }
+            if (overloads >= 10) add("over10")
+            if (overloads >= 50) add("over50")
         }
     }
 }

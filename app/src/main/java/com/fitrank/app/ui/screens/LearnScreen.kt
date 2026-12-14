@@ -92,6 +92,16 @@ fun ExerciseDetailScreen(vm: AppViewModel, exerciseId: String, onBack: () -> Uni
                 Text("💡 Consejos", fontWeight = FontWeight.Bold)
                 ex.tips.forEach { Text("• $it", Modifier.padding(top = 4.dp)) }
             }
+            // Qué toca la próxima vez (con las series/reps de tu rutina, o las de tu objetivo).
+            val planned = data.routines.flatMap { it.exercises }.firstOrNull { it.exerciseId == ex.id }
+            val target = com.fitrank.app.logic.Progression.suggest(
+                ex, planned?.reps ?: data.profile.goal.reps, planned?.sets ?: data.profile.goal.sets, data.logs, data.profile,
+            )
+            AppCard {
+                Text("🎯 Próxima sesión", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                com.fitrank.app.ui.components.ProgressTargetBanner(target)
+            }
             if (history.isNotEmpty()) AppCard {
                 Text("📈 Tus datos", fontWeight = FontWeight.Bold)
                 Text("Series registradas: ${history.size}")

@@ -6,7 +6,13 @@ import kotlinx.serialization.Serializable
 data class SessionSet(val reps: Int, val weight: Double, val done: Boolean = false)
 
 @Serializable
-data class SessionExercise(val exerciseId: String, val restSec: Int, val sets: List<SessionSet>)
+data class SessionExercise(
+    val exerciseId: String,
+    val restSec: Int,
+    val sets: List<SessionSet>,
+    /** Sugerencia de sobrecarga progresiva con la que se precargaron las series. */
+    val target: ProgressTarget? = null,
+)
 
 /**
  * Entreno en curso. Se guarda en disco para no perderlo si Android cierra la app
@@ -42,4 +48,24 @@ data class NotificationSettings(
     val restAlert: Boolean = true,
     /** Ya se pidió el permiso de notificaciones una vez (Android 13+). */
     val permissionAsked: Boolean = false,
+)
+
+/** Tipo de sugerencia de sobrecarga progresiva para un ejercicio. */
+@Serializable
+enum class ProgressKind(val icon: String, val label: String) {
+    FIRST("✦", "Primera vez"),
+    UP_WEIGHT("▲", "Sube el peso"),
+    UP_REPS("▲", "Suma repeticiones"),
+    REPEAT("↻", "Consolida"),
+    DELOAD("▼", "Descarga"),
+}
+
+/** Objetivo sugerido para hoy en un ejercicio (se guarda con el entreno en curso). */
+@Serializable
+data class ProgressTarget(
+    val kind: ProgressKind,
+    val weight: Double,
+    val reps: Int,
+    val headline: String,
+    val detail: String,
 )

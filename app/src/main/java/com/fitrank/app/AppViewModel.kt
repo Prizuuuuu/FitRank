@@ -343,16 +343,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Entreno en curso ----------------
 
     fun startWorkout(routine: Routine) {
-        val logs = data.value.logs
         setSession(WorkoutSession(
             routineName = routine.name,
             startMillis = System.currentTimeMillis(),
-            exercises = routine.exercises.map { re ->
-                val lastWeight = lastWeightFor(re.exerciseId, logs)
-                SessionExercise(re.exerciseId, re.restSec, List(re.sets) { SessionSet(re.reps, lastWeight) })
-            },
+            exercises = routine.exercises.map { re -> sessionExercise(re.exerciseId, re.sets, re.reps, re.restSec) },
         ))
         _result.value = null
+    }
+
+    /** Crea el ejercicio del entreno con las series precargadas según la sobrecarga progresiva. */
+    private fun sessionExercise(exerciseId: String, sets: Int, reps: Int, restSec: Int): SessionExercise {
+        val info = com.fitrank.app.data.ExerciseCatalog.get(exerciseId)
+            ?: return SessionExercise(exerciseId, restSec, List(sets) { SessionSet(reps, lastWeightFor(exerciseId, data.value.logs)) })
+        val t = com.fitrank.app.logic.Progression.suggest(info, reps, sets, data.value.logs, data.value.profile)
+        return SessionExercise(exerciseId, restSec, List(sets) { SessionSet(t.reps, t.weight) }, t)
     }
 
     fun startEmptyWorkout() {
@@ -418,8 +422,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addExercise(exerciseId: String) {
         val restSec = data.value.profile.goal.restSec
         val reps = data.value.profile.goal.reps
-        val w = lastWeightFor(exerciseId, data.value.logs)
-        editSession { s -> s.copy(exercises = s.exercises + SessionExercise(exerciseId, restSec, List(3) { SessionSet(reps, w) })) }
+        editSession { s -> s.copy(exercises = s.exercises + sessionExercise(exerciseId, 3, reps, restSec)) }
     }
 
     fun removeExercise(exIndex: Int) = editSession { s -> s.copy(exercises = s.exercises.filterIndexed { i, _ -> i != exIndex }) }
@@ -439,7 +442,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val today = LocalDate.now()
             val before = data.value
-            val breakdown = Gamification.xpForWorkout(sets, before.logs, before.profile.trainingDays.size, today)
+            // Sobrecarga progresiva: XP extra por cada ejercicio en el que se cumplió la sugerencia.
+            val overloads = s.exercises.filter { com.fitrank.app.logic.Progression.achieved(it) }
+            val overloadXp = overloads.sumOf { com.fitrank.app.logic.Progression.bonusXp(it.target!!.kind) }
+            val baseBreakdown = Gamification.xpForWorkout(sets, before.logs, before.profile.trainingDays.size, today)
+            val breakdown = if (overloadXp == 0) baseBreakdown else baseBreakdown.copy(
+                total = baseBreakdown.total + overloadXp,
+                lines = baseBreakdown.lines + ("Sobrecarga progresiva ×${overloads.size}" to overloadXp),
+            )
+            val overloadNames = overloads.mapNotNull { com.fitrank.app.data.ExerciseCatalog.get(it.exerciseId)?.name }
             val log = WorkoutLog(
                 id = UUID.randomUUID().toString(),
                 dateMillis = System.currentTimeMillis(),
@@ -448,6 +459,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 sets = sets,
                 xpEarned = breakdown.total,
                 newRecords = breakdown.newRecords,
+                overloads = overloadNames,
             )
             var newAch = emptyList<String>()
             repo.update { d ->
@@ -459,6 +471,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val beforeInfo = Gamification.levelInfo(before.xp)
             _result.value = WorkoutResult(breakdown, beforeInfo, Gamification.levelInfo(data.value.xp), newAch)
             // Pop-ups que se muestran al cerrar el resumen del entreno.
+            overloads.forEach { e ->
+                val t = e.target!!
+                val name = com.fitrank.app.data.ExerciseCatalog.get(e.exerciseId)?.name ?: "Ejercicio"
+                val (title, msg) = when (t.kind) {
+                    com.fitrank.app.data.ProgressKind.UP_WEIGHT -> "¡Sobrecarga lograda!" to "$name · ${formatKg(t.weight)} × ${t.reps}"
+                    com.fitrank.app.data.ProgressKind.UP_REPS -> "¡Más repeticiones!" to "$name · ${t.reps} por serie"
+                    else -> "Peso dominado" to "$name · la próxima vez subes"
+                }
+                emit(SystemEvent.Toast(title, msg, com.fitrank.app.logic.Progression.bonusXp(t.kind), "⏫", SystemEvent.ToastKind.RECORD))
+            }
             breakdown.newRecords.forEach { emit(SystemEvent.Toast("¡Nuevo récord personal!", it, 100, "📈", SystemEvent.ToastKind.RECORD)) }
             newAch.forEach { id ->
                 Gamification.achievements.firstOrNull { it.id == id }?.let {

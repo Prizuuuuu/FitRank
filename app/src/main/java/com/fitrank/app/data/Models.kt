@@ -207,6 +207,8 @@ data class WorkoutLog(
     val sets: List<SetLog>,
     val xpEarned: Int,
     val newRecords: List<String> = emptyList(),
+    /** Ejercicios en los que se cumplió la sobrecarga sugerida. */
+    val overloads: List<String> = emptyList(),
 )
 
 @Serializable

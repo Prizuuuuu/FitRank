@@ -28,6 +28,7 @@ import com.fitrank.app.data.SessionExercise
 import com.fitrank.app.WorkoutResult
 import com.fitrank.app.data.ExerciseCatalog
 import com.fitrank.app.logic.Gamification
+import com.fitrank.app.ui.components.ProgressTargetBanner
 import com.fitrank.app.ui.components.XpBar
 import com.fitrank.app.ui.theme.Success
 import kotlinx.coroutines.delay
@@ -122,6 +123,10 @@ private fun ExerciseCard(vm: AppViewModel, exIndex: Int, ex: SessionExercise, on
                 IconButton(onClick = { vm.removeExercise(exIndex) }) { Icon(Icons.Default.Delete, "Quitar") }
             }
             if (previous != null) Text("Última vez: $previous", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            ex.target?.let { t ->
+                Spacer(Modifier.height(6.dp))
+                ProgressTargetBanner(t, achieved = com.fitrank.app.logic.Progression.achieved(ex))
+            }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Serie", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall)
