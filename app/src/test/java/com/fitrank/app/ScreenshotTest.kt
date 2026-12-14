@@ -203,5 +203,20 @@ class ScreenshotTest {
         shot("17_mapa_muscular")
     }
 
+    @Test @Config(qualifiers = "w411dp-h1100dp-xxhdpi")
+    fun weeklyEvent() {
+        val d = sampleData()
+        val monday = com.fitrank.app.logic.Events.monday(LocalDate.now())
+        val log = WorkoutLog("ev", monday.atTime(18, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), "Pierna", 3600,
+            List(12) { SetLog("sentadilla", 8, 80.0) } + List(6) { SetLog("hip_thrust", 10, 60.0) }, 300, overloads = listOf("Sentadilla"))
+        val data = d.copy(logs = d.logs + log)
+        rule.setContent {
+            FitRankTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { WeeklyEventCard(data, {}) }
+            }
+        }
+        shot("25_evento_semanal")
+    }
+
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
 }

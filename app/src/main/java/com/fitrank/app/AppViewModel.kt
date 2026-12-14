@@ -260,6 +260,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         emitLevelUpIfNeeded(before)
     }
 
+    // ---------------- Eventos y desafíos semanales ----------------
+
+    /** Reclama la recompensa de un desafío semanal completado. */
+    fun claimChallenge(id: String) = viewModelScope.launch {
+        val today = LocalDate.now()
+        val week = com.fitrank.app.logic.Events.weekId(today)
+        val c = com.fitrank.app.logic.Events.challenges(data.value, today).firstOrNull { it.id == id } ?: return@launch
+        if (!c.done || c.claimed) return@launch
+        playSfx(Sfx.CLAIM)
+        val before = Gamification.levelInfo(data.value.xp)
+        repo.update { it.copy(claimedChallenges = it.claimedChallenges + "$week:$id", xp = it.xp + c.xp) }
+        emit(SystemEvent.Toast("Desafío completado", c.title, c.xp, c.emoji, SystemEvent.ToastKind.MISION))
+        // Los 3 desafíos de la semana: bonus y título del evento.
+        val all = com.fitrank.app.logic.Events.challenges(data.value, today)
+        if (all.all { it.claimed }) {
+            val event = com.fitrank.app.logic.Events.eventFor(today)
+            val newTitle = event.title !in data.value.eventTitles
+            repo.update { it.copy(xp = it.xp + com.fitrank.app.logic.Events.WEEK_BONUS_XP, eventTitles = it.eventTitles + event.title) }
+            emit(SystemEvent.Toast(
+                if (newTitle) "Título desbloqueado: ${event.title}" else "¡Semana dominada!",
+                "${event.label}: todos los desafíos completados", com.fitrank.app.logic.Events.WEEK_BONUS_XP, "👑", SystemEvent.ToastKind.LOGRO,
+            ))
+        }
+        emitLevelUpIfNeeded(before)
+    }
+
+    /** Elige el título que se muestra junto al nombre (null = el del rango actual). */
+    fun setActiveTitle(title: String?) = viewModelScope.launch { repo.update { it.copy(activeTitle = title) } }
+
     /** Registra el peso corporal de hoy y celebra si se alcanza la meta. */
     fun logWeight(kg: Double) = viewModelScope.launch {
         val p = data.value.profile
@@ -447,10 +476,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val overloads = s.exercises.filter { com.fitrank.app.logic.Progression.achieved(it) }
             val overloadXp = overloads.sumOf { com.fitrank.app.logic.Progression.bonusXp(it.target!!.kind) }
             val baseBreakdown = Gamification.xpForWorkout(sets, before.logs, before.profile.trainingDays.size, today)
-            val breakdown = if (overloadXp == 0) baseBreakdown else baseBreakdown.copy(
+            var breakdown = if (overloadXp == 0) baseBreakdown else baseBreakdown.copy(
                 total = baseBreakdown.total + overloadXp,
                 lines = baseBreakdown.lines + ("Sobrecarga progresiva ×${overloads.size}" to overloadXp),
             )
+            // Evento de la semana: XP extra.
+            val eventBonus = com.fitrank.app.logic.Events.workoutBonus(com.fitrank.app.logic.Events.eventFor(today), sets, breakdown)
+            if (eventBonus != null) breakdown = breakdown.copy(total = breakdown.total + eventBonus.second, lines = breakdown.lines + eventBonus)
             val overloadNames = overloads.mapNotNull { com.fitrank.app.data.ExerciseCatalog.get(it.exerciseId)?.name }
             val log = WorkoutLog(
                 id = UUID.randomUUID().toString(),

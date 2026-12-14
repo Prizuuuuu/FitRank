@@ -83,7 +83,7 @@ private fun ProfileStats(vm: AppViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(p.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Nivel ${info.level} · ${info.rank.label}", color = info.rank.color, fontWeight = FontWeight.Bold)
-                    Text("🏛 ${info.rank.title} · ${p.goal.playerClass}", style = MaterialTheme.typography.bodySmall, color = com.fitrank.app.ui.theme.Cyan)
+                    Text("🏛 ${com.fitrank.app.logic.Titles.active(data)} · ${p.goal.playerClass}", style = MaterialTheme.typography.bodySmall, color = com.fitrank.app.ui.theme.Cyan)
                     Text("${p.goal.label} · ${p.level.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -96,6 +96,8 @@ private fun ProfileStats(vm: AppViewModel) {
                 StatBox("${data.unlockedAchievements.size}/${Gamification.achievements.size}", "logros")
             }
         }
+
+        TitlesSection(data, onSelect = { vm.setActiveTitle(it) })
 
         SectionTitle("Estadísticas")
         AppCard {
@@ -337,5 +339,37 @@ internal fun SettingSwitch(icon: String, title: String, subtitle: String, checke
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+
+/** Títulos ganados (elige cuál mostrar) y los que faltan por conseguir en eventos. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TitlesSection(data: com.fitrank.app.data.AppData, onSelect: (String?) -> Unit) {
+    val available = com.fitrank.app.logic.Titles.available(data)
+    val active = com.fitrank.app.logic.Titles.active(data)
+    val rankTitle = Gamification.levelInfo(data.xp).rank.title
+    val locked = com.fitrank.app.logic.WeeklyEvent.entries.filter { it.title !in data.eventTitles }
+    SectionTitle("Títulos")
+    AppCard {
+        Text("Elige el título que aparece junto a tu nombre.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            available.forEach { t ->
+                FilterChip(
+                    selected = t.name == active,
+                    onClick = { onSelect(if (t.name == rankTitle) null else t.name) },
+                    label = { Text(t.name) },
+                )
+            }
+        }
+        if (locked.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("Por conseguir en eventos semanales:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            locked.forEach { e ->
+                Text("🔒 ${e.title} · ${e.emoji} ${e.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
     }
 }

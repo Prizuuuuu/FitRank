@@ -246,6 +246,12 @@ data class AppData(
     val vibrationEnabled: Boolean = true,
     val notifications: NotificationSettings = NotificationSettings(),
     val activeSession: WorkoutSession? = null,
+    /** Desafíos semanales reclamados: "semana:id" (p. ej. "2026-W50:workouts"). */
+    val claimedChallenges: Set<String> = emptySet(),
+    /** Títulos ganados en eventos semanales. */
+    val eventTitles: Set<String> = emptySet(),
+    /** Título que se muestra junto al nombre (null = el del rango actual). */
+    val activeTitle: String? = null,
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

@@ -233,7 +233,7 @@ class ShareCardRenderer(private val ctx: Context) {
         frame(info.rank.color.toArgb())
         glowText("FICHA DEL JUGADOR", W / 2f, 270f, paint(ICE, 60f, display(900), Paint.Align.CENTER, 0.08f), BLUE)
         playerBlock(data, 310f, info)
-        drawText("CLASE: ${data.profile.goal.playerClass.uppercase(ES)}  ·  ${info.rank.title.uppercase(ES)}", 120f, 565f, paint(CYAN, 28f, display(600), spacing = 0.08f))
+        drawText("CLASE: ${data.profile.goal.playerClass.uppercase(ES)}  ·  ${com.fitrank.app.logic.Titles.active(data).uppercase(ES)}", 120f, 565f, paint(CYAN, 28f, display(600), spacing = 0.08f))
 
         // Atributos
         var y = 590f

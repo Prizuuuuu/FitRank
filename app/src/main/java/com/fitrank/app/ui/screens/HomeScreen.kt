@@ -113,7 +113,7 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
                             ) { SystemLabel(data.profile.goal.playerClass, style = MaterialTheme.typography.labelSmall, color = Ice, spacing = 2f) }
                         }
                         Spacer(Modifier.height(6.dp))
-                        SystemLabel("🏛 ${rank.title}", style = MaterialTheme.typography.labelLarge, color = Cyan, spacing = 2f)
+                        SystemLabel("🏛 ${com.fitrank.app.logic.Titles.active(data)}", style = MaterialTheme.typography.labelLarge, color = Cyan, spacing = 2f)
                         Text(rank.motto, style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                 }
@@ -169,6 +169,9 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
                 Text("Completa todos los objetivos para ganar +${PlayerSystem.QUEST_BONUS_XP} XP de bonus", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
+
+        // ---- Evento y desafíos de la semana ----
+        WeeklyEventCard(data, onClaim = { vm.claimChallenge(it) }, today = today)
 
         // ---- Mensaje del sistema (consejo del día) ----
         AppCard {
