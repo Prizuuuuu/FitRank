@@ -225,6 +225,12 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
         ) { Text(if (saved) "✓ Guardado" else "Guardar cambios") }
 
         Spacer(Modifier.height(24.dp))
+        SectionTitle("Sonido y vibración")
+        val appData by vm.data.collectAsStateWithLifecycle()
+        SettingSwitch("🔊", "Sonidos", "Efectos al completar misiones, logros y subir de nivel", appData.soundEnabled) { vm.setSoundEnabled(it) }
+        SettingSwitch("📳", "Vibración", "Vibra con los pop-ups y al terminar el descanso", appData.vibrationEnabled) { vm.setVibrationEnabled(it) }
+
+        Spacer(Modifier.height(16.dp))
         SectionTitle("Zona peligrosa")
         OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Text("Borrar todos mis datos")
@@ -310,5 +316,19 @@ fun WeightGoalCard(vm: AppViewModel) {
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+
+@Composable
+private fun SettingSwitch(icon: String, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 22.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

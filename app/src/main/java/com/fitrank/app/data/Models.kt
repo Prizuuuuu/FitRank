@@ -240,6 +240,8 @@ data class AppData(
     /** Días (yyyy-MM-dd) en los que se reclamó la recompensa de la misión diaria completa. */
     val questClaimed: Set<String> = emptySet(),
     val weightLog: List<WeightEntry> = emptyList(),
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

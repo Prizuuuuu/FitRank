@@ -43,9 +43,15 @@ import kotlin.random.Random
 
 /** Capa por encima de toda la app que muestra el primer evento de la cola. */
 @Composable
-fun SystemOverlay(events: List<SystemEvent>, onConsume: (Long) -> Unit, onClaimQuest: (SystemEvent.DailyQuestComplete) -> Unit) {
+fun SystemOverlay(
+    events: List<SystemEvent>,
+    onConsume: (Long) -> Unit,
+    onClaimQuest: (SystemEvent.DailyQuestComplete) -> Unit,
+    onShown: (SystemEvent) -> Unit = {},
+) {
     val head = events.firstOrNull() ?: return
     key(head.id) {
+        LaunchedEffect(Unit) { onShown(head) }
         when (head) {
             is SystemEvent.Toast -> SystemToast(head) { onConsume(head.id) }
             is SystemEvent.LevelUp -> LevelUpCelebration(head) { onConsume(head.id) }

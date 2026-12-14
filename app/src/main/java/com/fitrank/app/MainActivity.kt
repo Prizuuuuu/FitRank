@@ -111,6 +111,6 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
         }
     }
         // Pop-ups y celebraciones por encima de todo (cuando no hay un diálogo de resumen abierto).
-        if (result == null) com.fitrank.app.ui.components.SystemOverlay(events, vm::consumeEvent) { vm.claimDailyQuest(it) }
+        if (result == null) com.fitrank.app.ui.components.SystemOverlay(events, vm::consumeEvent, { vm.claimDailyQuest(it) }, vm::onEventShown)
     }
 }

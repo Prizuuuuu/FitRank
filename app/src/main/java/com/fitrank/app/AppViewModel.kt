@@ -98,12 +98,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { delay(600); checkDailyQuest() }
     }
 
+    private val sounds = SoundPlayer(app)
+
+    override fun onCleared() {
+        sounds.release()
+    }
+
     private fun emit(event: SystemEvent) {
         _events.update { it + event }
+    }
+
+    private fun playSfx(sfx: Sfx) {
+        if (data.value.soundEnabled) sounds.play(sfx)
+    }
+
+    /** Se llama cuando la interfaz MUESTRA el evento: así el sonido coincide con la animación. */
+    fun onEventShown(event: SystemEvent) {
         when (event) {
-            is SystemEvent.Toast -> vibrate(longArrayOf(0, 40, 60, 40))
-            else -> vibrate(longArrayOf(0, 80, 80, 80, 80, 250))
+            is SystemEvent.Toast -> {
+                playSfx(
+                    when (event.kind) {
+                        SystemEvent.ToastKind.MISION -> Sfx.MISSION
+                        SystemEvent.ToastKind.LOGRO, SystemEvent.ToastKind.RECORD -> Sfx.ACHIEVEMENT
+                        SystemEvent.ToastKind.EJERCICIO, SystemEvent.ToastKind.INFO -> Sfx.TASK
+                    }
+                )
+                vibrate(longArrayOf(0, 40, 60, 40))
+            }
+            is SystemEvent.LevelUp -> {
+                playSfx(if (event.rankChanged) Sfx.RANK_UP else Sfx.LEVEL_UP)
+                vibrate(longArrayOf(0, 80, 80, 80, 80, 250))
+            }
+            is SystemEvent.DailyQuestComplete -> {
+                playSfx(Sfx.QUEST_COMPLETE)
+                vibrate(longArrayOf(0, 60, 60, 60, 60, 60, 60, 300))
+            }
         }
+    }
+
+    fun setSoundEnabled(on: Boolean) = viewModelScope.launch {
+        repo.update { it.copy(soundEnabled = on) }
+        if (on) sounds.play(Sfx.MISSION)
+    }
+
+    fun setVibrationEnabled(on: Boolean) = viewModelScope.launch {
+        repo.update { it.copy(vibrationEnabled = on) }
+        if (on) vibrate(longArrayOf(0, 60))
     }
 
     fun consumeEvent(id: Long) = _events.update { list -> list.filterNot { it.id == id } }
@@ -148,6 +188,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Reclama la recompensa extra de la misión diaria completa. */
     fun claimDailyQuest(event: SystemEvent.DailyQuestComplete) = viewModelScope.launch {
         consumeEvent(event.id)
+        playSfx(Sfx.CLAIM)
         val key = LocalDate.now().toString()
         if (key in data.value.questClaimed) return@launch
         val before = Gamification.levelInfo(data.value.xp)
@@ -388,6 +429,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun vibrate(pattern: LongArray = longArrayOf(0, 300, 150, 300, 150, 500)) {
+        if (!data.value.vibrationEnabled) return
         val ctx = getApplication<Application>()
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator

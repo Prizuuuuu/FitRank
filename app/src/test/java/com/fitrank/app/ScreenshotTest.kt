@@ -160,6 +160,12 @@ class ScreenshotTest {
         waitUntil { LocalDate.now().toString() in v.data.value.questClaimed }
         org.junit.Assert.assertEquals(xp0 + 40 + 50, v.data.value.xp)
         org.junit.Assert.assertTrue(v.events.value.none { it is SystemEvent.DailyQuestComplete })
+        // Reproducir los sonidos de cada tipo de evento no debe fallar.
+        SystemEvent.ToastKind.entries.forEach { v.onEventShown(SystemEvent.Toast("t", "m", 0, "◈", it)) }
+        v.onEventShown(SystemEvent.LevelUp(1, 2, com.fitrank.app.logic.Rank.HIERRO, false))
+        v.onEventShown(SystemEvent.LevelUp(4, 5, com.fitrank.app.logic.Rank.BRONCE, true))
+        v.onEventShown(quest)
+        v.setSoundEnabled(false); waitUntil { !v.data.value.soundEnabled }
     }
 
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
