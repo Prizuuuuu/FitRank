@@ -159,7 +159,7 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
             composable("exercise/{id}") { entry ->
                 ExerciseDetailScreen(vm, entry.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() })
             }
-            composable("progress") { ProgressScreen(vm) }
+            composable("progress") { ProgressScreen(vm, onOpenExercise = { go("exercise/$it") }) }
             composable("ranking") { RankingScreen(vm) }
             composable("profile") { ProfileScreen(vm, onBack = { nav.popBackStack() }) }
         }

@@ -1,6 +1,8 @@
 package com.fitrank.app.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -26,7 +28,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProgressScreen(vm: AppViewModel) {
+fun ProgressScreen(vm: AppViewModel, onOpenExercise: (String) -> Unit = {}) {
     val data by vm.data.collectAsStateWithLifecycle()
     val logs = data.logs.sortedBy { it.dateMillis }
     val fmt = DateTimeFormatter.ofPattern("d/M")
@@ -37,10 +39,15 @@ fun ProgressScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("◈ PROGRESO") })
         if (logs.isEmpty()) {
-            Text("Aún no hay entrenos registrados. ¡Completa el primero para ver tu progreso!", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text("Aún no hay entrenos registrados. ¡Completa el primero para ver tu progreso!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                MuscleMapSection(data, onOpenExercise)
+            }
             return
         }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { MuscleMapSection(data, onOpenExercise) }
             item {
                 val volume = logs.flatMap { it.sets }.sumOf { it.reps * it.weight }
                 AppCard {

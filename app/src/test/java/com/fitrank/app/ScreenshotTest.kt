@@ -183,5 +183,25 @@ class ScreenshotTest {
         rule.setContent { FitRankTheme { WorkoutScreen(v) {} } }; shot("16_descanso")
     }
 
+    @Test @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    fun muscleMap() {
+        // Semana variada: empuje fuerte, tirón medio, pierna ligera y sin gemelos.
+        val base = sampleData()
+        val now = System.currentTimeMillis()
+        fun log(daysAgo: Int, vararg ex: Pair<String, Int>) = WorkoutLog("m$daysAgo", now - daysAgo * 86_400_000L, "R", 3600,
+            ex.flatMap { (id, n) -> List(n) { SetLog(id, 10, 40.0) } }, 100)
+        val d = base.copy(logs = base.logs + listOf(
+            log(1, "press_banca" to 4, "press_inclinado_mancuernas" to 4, "elevaciones_laterales" to 4, "press_militar" to 3),
+            log(3, "dominadas" to 3, "remo_barra" to 3, "curl_barra" to 3),
+            log(5, "sentadilla" to 3, "hip_thrust" to 2, "plancha" to 3),
+        ))
+        rule.setContent {
+            FitRankTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { MuscleMapSection(d, {}) }
+            }
+        }
+        shot("17_mapa_muscular")
+    }
+
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
 }
