@@ -28,7 +28,7 @@ object Backup {
 
     /** El entreno en curso no se guarda en la copia: es temporal. */
     fun encode(data: AppData, now: Long = System.currentTimeMillis()): String =
-        json.encodeToString(BackupFile.serializer(), BackupFile(exportedAt = now, data = data.copy(activeSession = null)))
+        json.encodeToString(BackupFile.serializer(), BackupFile(exportedAt = now, data = data.copy(activeSession = null, social = SocialSettings(nickname = data.social.nickname))))
 
     /** Lee una copia. Acepta también el archivo interno de la app (sin cabecera). */
     fun decode(text: String): BackupFile {

@@ -27,7 +27,9 @@ App Android (Kotlin + Jetpack Compose) para entrenar en el gimnasio con gamifica
 - **Aprende**: catálogo de 76 ejercicios (gimnasio y casa) con instrucciones y consejos, y 20 consejos y trucos generales (consejo del día en Inicio).
 - **Perfil**: todas tus estadísticas, nivel, posición en la liga, mejores marcas, datos corporales (IMC, proteína recomendada) y ajustes para cambiar tus datos.
 
-Todos los datos se guardan en el teléfono (sin cuentas ni internet). Health Connect también funciona dentro del teléfono.
+- **Ranking con amigos** (opcional): cuenta anónima, código de amigo de 6 caracteres, clasificación semanal y total, aviso cuando un amigo te adelanta. Servidor Firebase (Auth anónimo + Firestore) con reglas de seguridad probadas en [`firebase/`](firebase/). Para activarlo: [`firebase/CONFIGURAR.md`](firebase/CONFIGURAR.md).
+
+Todos los datos se guardan en el teléfono. Solo si te unes al ranking se publica tu apodo, nivel, rango y XP.
 
 ## Compilar
 Abre la carpeta en Android Studio y pulsa Run, o desde terminal:
@@ -51,6 +53,7 @@ Para regenerar los gráficos: `./gradlew testDebugUnitTest`, `python3 tools/prep
 ## Estructura
 - `data/` modelos, catálogo de ejercicios, consejos y almacenamiento JSON
 - `logic/` gamificación (XP, niveles, rangos, liga, logros) y generador de rutinas
+- `social/` ranking con amigos (Firebase)
 - `health/` conexión con Health Connect y pantalla de privacidad
 - `ui/screens/` pantallas · `ui/components/` componentes y gráficas
 Fuente Orbitron incluida bajo licencia SIL OFL (ver app/OFL-Orbitron.txt).

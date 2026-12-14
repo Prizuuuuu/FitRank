@@ -4,6 +4,9 @@ Todo se puede hacer desde el navegador del móvil, aunque Play Console se maneja
 
 ---
 
+## 0. Ranking con amigos
+Antes de compilar la versión para la tienda, sigue [`firebase/CONFIGURAR.md`](../firebase/CONFIGURAR.md) para activar el ranking (opcional).
+
 ## 1. Cuenta de desarrollador (una sola vez)
 1. Entra en **play.google.com/console** con tu cuenta de Google.
 2. Elige cuenta **Personal**, paga la cuota única (25 US$) y verifica tu identidad y tu teléfono.
@@ -59,11 +62,23 @@ Cada vez que lo ejecutas, el número de versión (N) sube solo, como exige Play 
 
 **Apps de salud**: marca **Actividad física y fitness** (seguimiento de entrenamientos y actividad). No es un dispositivo médico.
 
-**Seguridad de los datos**:
-- ¿Tu aplicación recoge o comparte alguno de los tipos de datos de usuario obligatorios? → **No**.
-  Motivo (por si te lo preguntan): FitRank no tiene permiso de Internet ni servidores; todo se procesa y se guarda en el teléfono. Los datos que lee de Health Connect se usan solo en el dispositivo, y compartir tarjetas o exportar copias lo inicia el usuario con la app que elige. Según las reglas de Google, eso no cuenta como «recoger» ni «compartir».
-- ¿Cifrado en tránsito? No aplica (no se transmite nada).
-- ¿Los usuarios pueden pedir que se eliminen sus datos? Sí: *Perfil > Zona peligrosa > Borrar todo* o desinstalando la app.
+**Seguridad de los datos** (con el ranking con amigos activado):
+- ¿Tu aplicación recoge o comparte datos de usuario? → **Sí**.
+- ¿Todos los datos se cifran en tránsito? → **Sí**.
+- ¿Los usuarios pueden pedir que se eliminen sus datos? → **Sí**.
+- URL para eliminar la cuenta: `https://prizuuuuu.github.io/FitRank/privacidad.html#borrar-cuenta`
+- Tipos de datos (todos: **recogidos, no compartidos, opcionales**, finalidad **Funciones de la aplicación**):
+
+| Categoría | Tipo | Qué es |
+|---|---|---|
+| Información personal | **Nombre** | El apodo del ranking |
+| Actividad en la aplicación | **Otras acciones** | Nivel, rango, XP y racha publicados |
+| ID de dispositivo u otros IDs | **ID de dispositivo u otros IDs** | El identificador de la cuenta anónima de Firebase |
+
+- Nada más se recoge: los entrenos, el peso, los datos de salud y los de Health Connect se quedan en el teléfono (compartir tarjetas o exportar copias lo inicia el usuario y no cuenta).
+- Si publicas **sin** configurar Firebase, el ranking no existe en esa versión y puedes responder **No** a «¿recoge o comparte datos?».
+
+**Eliminación de cuentas** (Contenido de la aplicación): la app permite crear una cuenta (anónima) → indica la misma URL de arriba y que se borra desde *Ranking > Amigos > Salir del ranking y borrar mis datos*.
 
 **Health Connect** (aparece al subir el AAB, en *Contenido de la aplicación > Permisos de Health Connect*). Justificación de cada permiso:
 
@@ -100,4 +115,4 @@ Copia los textos de `ficha.md` y sube las imágenes de `graficos/`.
 - `targetSdk 36` (requisito de Play Store para apps nuevas desde agosto de 2026).
 - App optimizada con R8: el APK pasa de 22 MB a unos 3 MB.
 - Firmada con la clave de subida (huella SHA-256 `3A:A2:7E:F6:60:D4:48:E0:18:B2:BC:FA:FB:8A:E6:F1:C7:FF:0E:82:12:83:6C:91:47:58:E2:BC:29:03:49:8F`).
-- Sin permiso de Internet, sin anuncios y sin SDK de terceros que recojan datos.
+- Sin anuncios ni analíticas. Internet solo se usa para el ranking con amigos (opcional, Firebase).

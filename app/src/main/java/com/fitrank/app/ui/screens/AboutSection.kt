@@ -34,7 +34,7 @@ fun AboutSection() {
     val ctx = LocalContext.current
     var licenses by remember { mutableStateOf(false) }
     SectionTitle("Acerca de")
-    LinkRow("🛡️", "Política de privacidad", "Tus datos se quedan en tu teléfono") { openUrl(ctx, Links.PRIVACY) }
+    LinkRow("🛡️", "Política de privacidad", "Qué se guarda y qué se comparte") { openUrl(ctx, Links.PRIVACY) }
     LinkRow("❤️", "Privacidad de los datos de salud", "Qué hace FitRank con Health Connect") {
         ctx.startActivity(Intent(ctx, HealthPrivacyActivity::class.java))
     }

@@ -260,6 +260,7 @@ data class AppData(
     /** Última vez que se exportó una copia de seguridad (epoch ms). */
     val lastBackupMillis: Long? = null,
     val health: HealthSettings = HealthSettings(),
+    val social: SocialSettings = SocialSettings(),
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

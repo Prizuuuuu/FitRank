@@ -56,7 +56,7 @@ fun HealthPrivacyScreen(onClose: () -> Unit) {
         }
         SectionTitle("Tu privacidad")
         AppCard {
-            Item("📱", "Solo en tu teléfono", "Los datos se guardan en el dispositivo. FitRank no tiene servidores ni envía tus datos a nadie.")
+            Item("📱", "Solo en tu teléfono", "Los datos de salud se guardan en el dispositivo. FitRank nunca los envía a ningún servidor, ni siquiera al ranking con amigos.")
             Item("🚫", "Sin publicidad", "Los datos de salud nunca se usan para anuncios ni se venden.")
             Item("🔓", "Tú decides", "Puedes quitar los permisos cuando quieras desde Health Connect o desconectar en Perfil > Health Connect.")
         }

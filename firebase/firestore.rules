@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// Reglas del ranking con amigos de FitRank.
+// Cópialas en la consola de Firebase: Firestore Database > Reglas > Publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validPlayer(d) {
+      return d.keys().hasOnly(['nickname', 'level', 'rank', 'totalXp', 'weekId', 'weekXp', 'streak', 'title', 'code', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'level', 'rank', 'totalXp', 'weekId', 'weekXp', 'streak', 'title', 'code', 'updatedAt'])
+        && d.nickname is string && d.nickname.size() >= 2 && d.nickname.size() <= 20
+        && d.level is int && d.level >= 1 && d.level <= 1000
+        && d.rank in ['HIERRO', 'BRONCE', 'PLATA', 'ORO', 'PLATINO', 'DIAMANTE', 'MAESTRO', 'LEYENDA']
+        && d.totalXp is int && d.totalXp >= 0 && d.totalXp <= 100000000
+        && d.weekId is int && d.weekId >= 202001 && d.weekId <= 209953
+        && d.weekXp is int && d.weekXp >= 0 && d.weekXp <= 20000
+        && d.streak is int && d.streak >= 0 && d.streak <= 1000
+        && d.title is string && d.title.size() <= 40
+        && d.code is string && d.code.size() == 6
+        // El código debe ser el que reservó este mismo jugador.
+        && get(/databases/$(database)/documents/codes/$(d.code)).data.uid == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    // Ficha pública: se lee de una en una (sin listar a todos los jugadores) y solo la edita su dueño.
+    match /players/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid && validPlayer(request.resource.data);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Código de amigo -> jugador. Cada código se reserva una sola vez y solo lo borra su dueño.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Amistad mutua entre dos jugadores (id = uidA_uidB, ordenados).
+    match /friendships/{id} {
+      allow get, list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'createdAt'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && id == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && exists(/databases/$(database)/documents/players/$(request.resource.data.members[0]))
+        && exists(/databases/$(database)/documents/players/$(request.resource.data.members[1]))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
+  }
+}

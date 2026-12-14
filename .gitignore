@@ -10,3 +10,5 @@ keystore.properties
 *.jks
 *.keystore
 *.jks.base64.txt
+firebase/node_modules/
+firebase/*.log

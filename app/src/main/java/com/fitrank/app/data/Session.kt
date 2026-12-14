@@ -84,3 +84,34 @@ data class HealthSettings(
     val stepsDate: String? = null,
     val steps: Long = 0,
 )
+
+/** Ficha pública de un jugador en el ranking con amigos (lo único que se sube al servidor). */
+@Serializable
+data class PlayerCard(
+    val uid: String = "",
+    val nickname: String = "",
+    val level: Int = 1,
+    /** Nombre del enum Rank (HIERRO…LEYENDA). */
+    val rank: String = "HIERRO",
+    val totalXp: Int = 0,
+    /** Semana ISO como número AAAASS (Gamification.weekKey). */
+    val weekId: Int = 0,
+    val weekXp: Int = 0,
+    val streak: Int = 0,
+    val title: String = "",
+    val code: String = "",
+    val updatedAt: Long = 0,
+)
+
+/** Estado del ranking con amigos en este teléfono. */
+@Serializable
+data class SocialSettings(
+    val joined: Boolean = false,
+    val uid: String? = null,
+    val nickname: String = "",
+    val friendCode: String? = null,
+    val lastPublishMillis: Long? = null,
+    val lastFetchMillis: Long? = null,
+    /** Última lista de amigos descargada, para verla sin conexión. */
+    val friends: List<PlayerCard> = emptyList(),
+)

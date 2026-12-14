@@ -35,10 +35,12 @@ fun RankingScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("◈ RANKING") })
         TabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("LIGA", letterSpacing = 1.5.sp) })
-            Tab(tab == 1, { tab = 1 }, text = { Text("RANGOS", letterSpacing = 1.5.sp) })
-            Tab(tab == 2, { tab = 2 }, text = { Text("LOGROS", letterSpacing = 1.5.sp) })
+            Tab(tab == 0, { tab = 0 }, text = { Text("LIGA", letterSpacing = 1.sp, maxLines = 1) })
+            Tab(tab == 1, { tab = 1 }, text = { Text("AMIGOS", letterSpacing = 1.sp, maxLines = 1) })
+            Tab(tab == 2, { tab = 2 }, text = { Text("RANGOS", letterSpacing = 1.sp, maxLines = 1) })
+            Tab(tab == 3, { tab = 3 }, text = { Text("LOGROS", letterSpacing = 1.sp, maxLines = 1) })
         }
+        if (tab == 1) { FriendsTab(vm); return@Column }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
                 0 -> {
@@ -72,7 +74,7 @@ fun RankingScreen(vm: AppViewModel) {
                         }
                     }
                 }
-                1 -> {
+                2 -> {
                     item {
                         AppCard {
                             RankEmblem(info.rank, 150.dp, Modifier.align(Alignment.CenterHorizontally))

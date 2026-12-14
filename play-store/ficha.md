@@ -34,6 +34,7 @@ FitRank crea tu plan según tu objetivo, tu nivel, los días que puedes entrenar
 • XP, niveles y 8 rangos con emblemas propios: de Hierro a Leyenda.
 • Misiones diarias con recompensa y rachas.
 • Eventos semanales con desafíos y títulos exclusivos.
+• Ranking con amigos: añádelos con un código y competid por la XP de cada semana.
 • Liga semanal y 15 logros por desbloquear.
 • Celebraciones al subir de nivel, con sonidos y animaciones.
 
@@ -48,7 +49,7 @@ FitRank crea tu plan según tu objetivo, tu nivel, los días que puedes entrenar
 Indica si tienes molestias de rodilla, espalda, hombro, hipertensión u otras condiciones y FitRank evitará los ejercicios de riesgo y ajustará los descansos.
 
 🔒 TUS DATOS SON TUYOS
-Sin cuentas, sin anuncios y sin enviar tus datos a ningún servidor: todo se guarda en tu teléfono.
+Sin anuncios ni registro. Tus entrenos y tus datos de salud se quedan en tu teléfono; el ranking con amigos es opcional y solo comparte tu apodo, nivel y XP.
 
 FitRank no sustituye el consejo de un profesional de la salud. Si tienes una lesión o una condición médica, consulta antes con tu médico.
 ```

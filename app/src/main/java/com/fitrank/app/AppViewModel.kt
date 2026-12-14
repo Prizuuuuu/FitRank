@@ -48,6 +48,14 @@ data class HealthState(
     val error: String? = null,
 )
 
+data class SocialUi(
+    val busy: Boolean = false,
+    val refreshing: Boolean = false,
+    val error: String? = null,
+    /** Jugador encontrado por código, pendiente de confirmar. */
+    val preview: com.fitrank.app.data.PlayerCard? = null,
+)
+
 data class RestTimer(val totalSec: Int, val remainingSec: Int, val endAt: Long = 0)
 
 data class WorkoutResult(
@@ -157,6 +165,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         AppVisibility.foreground = visible
         if (visible) {
             syncHealth()
+            publishSocial()
             Notifier.cancelRest(ctx)
             // Si el descanso terminó mientras no mirabas, el contador se actualiza al volver.
             if (_session.value?.restEndAt ?: 0L > 0) runRestTicker()
@@ -290,6 +299,149 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _health.update { it.copy(syncing = false) }
             healthLock.unlock()
         }
+    }
+
+    // ---------------- Ranking con amigos ----------------
+
+    private val social: com.fitrank.app.social.SocialBackend by lazy { com.fitrank.app.social.SocialBackends.factory(ctx) }
+    val socialAvailable: Boolean get() = social.configured
+    private val _social = MutableStateFlow(SocialUi())
+    val socialUi: StateFlow<SocialUi> = _social.asStateFlow()
+    private val socialLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun <T> socialCall(refreshing: Boolean = false, block: suspend () -> T): T? {
+        _social.update { if (refreshing) it.copy(refreshing = true, error = null) else it.copy(busy = true, error = null) }
+        return try {
+            block()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _social.update { it.copy(error = e.message ?: "Error inesperado") }
+            null
+        } finally {
+            _social.update { if (refreshing) it.copy(refreshing = false) else it.copy(busy = false) }
+        }
+    }
+
+    fun clearSocialError() = _social.update { it.copy(error = null) }
+
+    /** Se une al ranking: cuenta anónima, código de amigo y ficha pública. */
+    fun joinSocial(nickname: String) = viewModelScope.launch {
+        val sync = com.fitrank.app.logic.Social
+        sync.nicknameError(nickname)?.let { err -> _social.update { it.copy(error = err) }; return@launch }
+        socialLock.lock()
+        try {
+            val ok = socialCall {
+                val uid = social.signIn()
+                val current = data.value.social
+                val code = current.friendCode.takeIf { current.uid == uid } ?: social.claimCode(uid)
+                repo.update { it.copy(social = it.social.copy(uid = uid, friendCode = code, nickname = sync.cleanNickname(nickname))) }
+                social.publish(sync.myCard(data.value, LocalDate.now()).copy(uid = uid))
+                repo.update { it.copy(social = it.social.copy(joined = true, lastPublishMillis = System.currentTimeMillis())) }
+                true
+            }
+            if (ok == true) emit(SystemEvent.Toast("¡Ya estás en el ranking!", "Comparte tu código ${data.value.social.friendCode} con tus amigos", 0, "🏆", SystemEvent.ToastKind.MISION))
+        } finally {
+            socialLock.unlock()
+        }
+        if (data.value.social.joined) refreshFriends(force = true)
+    }
+
+    /** Sube tu nivel y tu XP de la semana (como mucho cada 10 minutos, salvo [force]). */
+    fun publishSocial(force: Boolean = false): Job = viewModelScope.launch {
+        val s = data.value.social
+        if (!s.joined || s.uid == null || !social.configured) return@launch
+        val now = System.currentTimeMillis()
+        if (!force && s.lastPublishMillis != null && now - s.lastPublishMillis in 0 until com.fitrank.app.logic.Social.PUBLISH_THROTTLE_MS) return@launch
+        if (!socialLock.tryLock()) return@launch
+        try {
+            runCatching {
+                social.publish(com.fitrank.app.logic.Social.myCard(data.value, LocalDate.now()))
+                repo.update { it.copy(social = it.social.copy(lastPublishMillis = now)) }
+            }
+        } finally {
+            socialLock.unlock()
+        }
+    }
+
+    /** Descarga la clasificación de tus amigos y avisa si alguien te ha adelantado. */
+    fun refreshFriends(force: Boolean = false): Job = viewModelScope.launch {
+        val s = data.value.social
+        if (!s.joined || s.uid == null || !social.configured) return@launch
+        val now = System.currentTimeMillis()
+        if (!force && s.lastFetchMillis != null && now - s.lastFetchMillis in 0 until com.fitrank.app.logic.Social.FETCH_THROTTLE_MS) return@launch
+        val friends = socialCall(refreshing = true) { social.friends(s.uid) } ?: return@launch
+        val today = LocalDate.now()
+        val me = com.fitrank.app.logic.Social.myCard(data.value, today)
+        val passed = if (s.lastFetchMillis == null) emptyList() else com.fitrank.app.logic.Social.overtakenBy(me, s.friends, friends, today)
+        repo.update { it.copy(social = it.social.copy(friends = friends, lastFetchMillis = now)) }
+        passed.firstOrNull()?.let { f ->
+            emit(SystemEvent.Toast("¡${f.nickname} te ha adelantado!", "Lleva ${f.weekXp} XP esta semana. ¡Entrena para recuperar el puesto!", 0, "⚔️", SystemEvent.ToastKind.INFO))
+        }
+    }
+
+    /** Busca a un jugador por su código y lo deja en [SocialUi.preview] para confirmar. */
+    fun lookupFriend(input: String) = viewModelScope.launch {
+        val sync = com.fitrank.app.logic.Social
+        val s = data.value.social
+        val code = sync.normalizeCode(input)
+        when {
+            code == null -> _social.update { it.copy(error = "El código tiene 6 letras y números (sin O, I, 0 ni 1).") }
+            code == s.friendCode -> _social.update { it.copy(error = "Ese es tu propio código 😄") }
+            s.friends.any { it.code == code } -> _social.update { it.copy(error = "Ya sois amigos.") }
+            s.friends.size >= sync.MAX_FRIENDS -> _social.update { it.copy(error = "Has llegado al máximo de ${sync.MAX_FRIENDS} amigos.") }
+            else -> {
+                val found = socialCall { social.findByCode(code) ?: throw com.fitrank.app.social.SocialException("No existe ningún jugador con el código $code.") }
+                if (found != null) _social.update { it.copy(preview = found) }
+            }
+        }
+    }
+
+    fun cancelAddFriend() = _social.update { it.copy(preview = null) }
+
+    fun confirmAddFriend() = viewModelScope.launch {
+        val friend = _social.value.preview ?: return@launch
+        val uid = data.value.social.uid ?: return@launch
+        _social.update { it.copy(preview = null) }
+        val ok = socialCall { social.addFriend(uid, friend.uid); true }
+        if (ok == true) {
+            repo.update { d -> d.copy(social = d.social.copy(friends = (d.social.friends.filterNot { it.uid == friend.uid } + friend))) }
+            emit(SystemEvent.Toast("Amigo añadido", "${friend.nickname} ya está en tu clasificación", 0, "🤝", SystemEvent.ToastKind.INFO))
+            refreshFriends(force = true)
+        }
+    }
+
+    fun removeFriend(friendUid: String) = viewModelScope.launch {
+        val uid = data.value.social.uid ?: return@launch
+        val ok = socialCall { social.removeFriend(uid, friendUid); true }
+        if (ok == true) repo.update { d -> d.copy(social = d.social.copy(friends = d.social.friends.filterNot { it.uid == friendUid })) }
+    }
+
+    fun renameSocial(nickname: String) = viewModelScope.launch {
+        val sync = com.fitrank.app.logic.Social
+        sync.nicknameError(nickname)?.let { err -> _social.update { it.copy(error = err) }; return@launch }
+        val before = data.value.social.nickname
+        repo.update { it.copy(social = it.social.copy(nickname = sync.cleanNickname(nickname))) }
+        val ok = socialCall { social.publish(sync.myCard(data.value, LocalDate.now())); true }
+        if (ok != true) repo.update { it.copy(social = it.social.copy(nickname = before)) }
+    }
+
+    /** Sale del ranking y borra del servidor todo lo tuyo (ficha, código, amistades y cuenta). */
+    fun leaveSocial(): Job = viewModelScope.launch {
+        val s = data.value.social
+        if (s.uid != null && social.configured) {
+            val ok = socialCall { social.deleteAccount(s.uid, s.friendCode); true }
+            if (ok != true) return@launch
+        }
+        repo.update { it.copy(social = com.fitrank.app.data.SocialSettings(nickname = it.social.nickname)) }
+        emit(SystemEvent.Toast("Has salido del ranking", "Tus datos se han borrado del servidor", 0, "🗑️", SystemEvent.ToastKind.INFO))
+    }
+
+    fun inviteIntent(): android.content.Intent? {
+        val code = data.value.social.friendCode ?: return null
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, com.fitrank.app.logic.Social.inviteText(code))
+        return android.content.Intent.createChooser(send, "Invitar a un amigo")
     }
 
     // ---------------- Notificaciones ----------------
@@ -585,6 +737,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetAll() = viewModelScope.launch {
+        if (data.value.social.joined) leaveSocial().join()
         cancelWorkout()
         persistJob?.cancel()
         repo.update { AppData() }
@@ -767,6 +920,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             emitLevelUpIfNeeded(beforeInfo)
             checkDailyQuest()
             syncHealth(force = true)
+            publishSocial(force = true)
         }
     }
 

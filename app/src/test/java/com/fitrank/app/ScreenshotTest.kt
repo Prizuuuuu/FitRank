@@ -7,6 +7,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.fitrank.app.data.*
 import com.fitrank.app.logic.RoutineGenerator
@@ -246,6 +248,41 @@ class ScreenshotTest {
         } finally {
             com.fitrank.app.health.HealthGateways.factory = { com.fitrank.app.health.HealthConnectGateway(it.applicationContext) }
         }
+    }
+
+    @Test fun friendsJoin() {
+        com.fitrank.app.social.SocialBackends.factory = { FakeSocial() }
+        try {
+            val v = vm()
+            rule.setContent { FitRankTheme { RankingScreen(v) } }
+            rule.onNodeWithText("AMIGOS").performClick()
+            shot("31_amigos_unirse")
+        } finally { com.fitrank.app.social.SocialBackends.factory = { com.fitrank.app.social.NotConfigured } }
+    }
+
+    @Test fun friendsLeaderboard() {
+        val fake = FakeSocial()
+        com.fitrank.app.social.SocialBackends.factory = { fake }
+        try {
+            val week = com.fitrank.app.logic.Gamification.weekKey(LocalDate.now())
+            val friends = listOf(
+                PlayerCard("a", "Laura_Squat", 18, "ORO", 34000, week, 1240, 6, "El Imparable", "AAAAAA"),
+                PlayerCard("b", "Dani Press", 9, "BRONCE", 7200, week, 610, 2, "", "BBBBBB"),
+                PlayerCard("c", "Marta Fit", 22, "PLATINO", 52000, week, 380, 9, "Piernas de Acero", "CCCCCC"),
+                PlayerCard("d", "Hulk_Javi", 31, "DIAMANTE", 98000, week - 1, 900, 0, "", "DDDDDD"),
+            )
+            friends.forEach { fake.players[it.uid] = it; fake.friendships += setOf("me", it.uid) }
+            val base = sampleData()
+            val today = LocalDate.now()
+            val logs = base.logs + WorkoutLog("w1", System.currentTimeMillis(), "Push", 3600, listOf(SetLog("press_banca", 8, 70.0)), 720)
+            File(ApplicationProvider.getApplicationContext<Application>().filesDir, "fitrank.json").writeText(
+                Json.encodeToString(AppData.serializer(), base.copy(logs = logs, social = SocialSettings(joined = true, uid = "me", nickname = "Nico", friendCode = "K7XM4Q", friends = friends, lastFetchMillis = System.currentTimeMillis())))
+            )
+            val v = AppViewModel(ApplicationProvider.getApplicationContext())
+            rule.setContent { FitRankTheme { RankingScreen(v) } }
+            rule.onNodeWithText("AMIGOS").performClick()
+            shot("32_amigos_ranking")
+        } finally { com.fitrank.app.social.SocialBackends.factory = { com.fitrank.app.social.NotConfigured } }
     }
 
     @Test fun healthPrivacy() { rule.setContent { FitRankTheme { com.fitrank.app.health.HealthPrivacyScreen {} } }; shot("30_privacidad_salud") }
