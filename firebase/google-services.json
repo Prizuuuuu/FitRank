@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "977566714860",
+    "project_id": "fitrank-51932",
+    "storage_bucket": "fitrank-51932.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:977566714860:android:3be1e7a8d74240856e4ec9",
+        "android_client_info": {
+          "package_name": "io.github.prizuuuuu.fitrank"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC23YMXTjat95AFJiU174yhdqz-YeYY920"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
