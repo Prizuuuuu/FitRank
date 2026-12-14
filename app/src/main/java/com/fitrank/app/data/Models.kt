@@ -73,7 +73,12 @@ enum class HealthCondition(val label: String, val emoji: String, val advice: Str
 }
 
 @Serializable
-data class WeightEntry(val dateMillis: Long, val kg: Double)
+data class WeightEntry(
+    val dateMillis: Long,
+    val kg: Double,
+    /** null = registrado en FitRank; si no, nombre de la app de la que se importó (vía Health Connect). */
+    val source: String? = null,
+)
 
 @Serializable
 enum class Goal(val label: String, val description: String, val reps: Int, val sets: Int, val restSec: Int, val playerClass: String) {
@@ -254,6 +259,7 @@ data class AppData(
     val activeTitle: String? = null,
     /** Última vez que se exportó una copia de seguridad (epoch ms). */
     val lastBackupMillis: Long? = null,
+    val health: HealthSettings = HealthSettings(),
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

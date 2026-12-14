@@ -240,6 +240,9 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
         NotificationSettingsSection(vm)
 
         Spacer(Modifier.height(16.dp))
+        HealthConnectSection(vm)
+
+        Spacer(Modifier.height(16.dp))
         BackupSection(vm)
 
         Spacer(Modifier.height(16.dp))

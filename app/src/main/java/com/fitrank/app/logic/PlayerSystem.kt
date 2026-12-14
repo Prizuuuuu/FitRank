@@ -91,7 +91,12 @@ object PlayerSystem {
             objectives += QuestObjective("workout", "Entreno extra", "¡Hoy no tocaba y entrenaste!", 0, done = true, automatic = true)
         }
         val habits = if (routine != null) trainingDayHabits else restDayHabits
-        habits.forEach { (id, title, detail) -> objectives += QuestObjective(id, title, detail, HABIT_XP, id in checks) }
+        val steps = data.health.steps.takeIf { data.health.enabled && data.health.stepsDate == key }
+        habits.forEach { (id, title, detail) ->
+            // Con Health Connect, el paseo muestra los pasos de hoy (y se completa solo al llegar a la meta).
+            val d = if (id == "walk" && steps != null) "👣 ${"%,d".format(java.util.Locale("es", "ES"), steps)} / ${"%,d".format(java.util.Locale("es", "ES"), HealthSync.STEP_GOAL)} pasos" else detail
+            objectives += QuestObjective(id, title, d, HABIT_XP, id in checks)
+        }
 
         val activeDays = (data.questChecks.filterValues { it.isNotEmpty() }.keys + data.logs.map { it.localDate().toString() }).toSet()
         val number = activeDays.count { it < key } + 1

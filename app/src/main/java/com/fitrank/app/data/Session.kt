@@ -69,3 +69,18 @@ data class ProgressTarget(
     val headline: String,
     val detail: String,
 )
+
+/** Estado de la conexión con Health Connect. */
+@Serializable
+data class HealthSettings(
+    val enabled: Boolean = false,
+    val lastSyncMillis: Long? = null,
+    /** Entrenos y pesos de FitRank ya enviados (por fecha, epoch ms). */
+    val exportedLogsUntil: Long = 0,
+    val exportedWeightsUntil: Long = 0,
+    /** Hasta dónde se han leído pesos de otras apps. */
+    val importedWeightsUntil: Long = 0,
+    /** Pasos de hoy leídos de Health Connect (fecha ISO + total). */
+    val stepsDate: String? = null,
+    val steps: Long = 0,
+)

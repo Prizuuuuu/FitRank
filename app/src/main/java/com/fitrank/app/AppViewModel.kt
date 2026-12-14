@@ -41,6 +41,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
 
+data class HealthState(
+    val availability: com.fitrank.app.health.HealthAvailability? = null,
+    val granted: Set<String> = emptySet(),
+    val syncing: Boolean = false,
+    val error: String? = null,
+)
+
 data class RestTimer(val totalSec: Int, val remainingSec: Int, val endAt: Long = 0)
 
 data class WorkoutResult(
@@ -122,6 +129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             data.drop(1).debounce(800).collect { com.fitrank.app.widget.WidgetUpdater.update(app) }
         }
         Notifier.ensureChannels(app)
+        viewModelScope.launch { delay(1500); syncHealth() }
         ReminderScheduler.sync(app, data.value.notifications, data.value.profile.onboarded)
         // Recupera el entreno en curso si Android cerró la app (p. ej. durante un descanso).
         data.value.activeSession?.let { saved ->
@@ -148,6 +156,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppVisible(visible: Boolean) {
         AppVisibility.foreground = visible
         if (visible) {
+            syncHealth()
             Notifier.cancelRest(ctx)
             // Si el descanso terminó mientras no mirabas, el contador se actualiza al volver.
             if (_session.value?.restEndAt ?: 0L > 0) runRestTicker()
@@ -157,6 +166,129 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (s != null && s.restEndAt > System.currentTimeMillis() && data.value.notifications.restAlert) {
                 Notifier.showRestCountdown(ctx, s.restEndAt, s.nextSetLabel())
             }
+        }
+    }
+
+    // ---------------- Health Connect ----------------
+
+    private val health: com.fitrank.app.health.HealthGateway by lazy { com.fitrank.app.health.HealthGateways.factory(ctx) }
+    private val _health = MutableStateFlow(HealthState())
+    val healthState: StateFlow<HealthState> = _health.asStateFlow()
+    private val healthLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Vuelve a comprobar si Health Connect está instalado y qué permisos hay. */
+    fun refreshHealth() = viewModelScope.launch {
+        val availability = runCatching { health.availability() }.getOrDefault(com.fitrank.app.health.HealthAvailability.UNAVAILABLE)
+        val granted = if (availability == com.fitrank.app.health.HealthAvailability.AVAILABLE) {
+            runCatching { health.grantedPermissions() }.getOrDefault(emptySet())
+        } else emptySet()
+        _health.update { it.copy(availability = availability, granted = granted) }
+    }
+
+    /** Resultado del diálogo de permisos de Health Connect. */
+    fun onHealthPermissionsResult(granted: Set<String>) = viewModelScope.launch {
+        _health.update { it.copy(granted = granted, error = null) }
+        if (granted.isEmpty()) {
+            emit(SystemEvent.Toast("Health Connect", "No se concedió ningún permiso. Puedes intentarlo de nuevo cuando quieras.", 0, "❤️", SystemEvent.ToastKind.INFO))
+            return@launch
+        }
+        val first = !data.value.health.enabled
+        repo.update { it.copy(health = it.health.copy(enabled = true)) }
+        syncHealth(force = true).join()
+        if (first) emit(SystemEvent.Toast("Health Connect conectado", "Tus entrenos y tu peso se sincronizarán solos.", 0, "❤️", SystemEvent.ToastKind.MISION))
+    }
+
+    fun disconnectHealth() = viewModelScope.launch {
+        repo.update { it.copy(health = it.health.copy(enabled = false)) }
+    }
+
+    /**
+     * Envía a Health Connect los entrenos y pesos nuevos, importa pesos de otras apps
+     * (báscula, Samsung Health, Google Fit…) y lee los pasos de hoy.
+     */
+    fun syncHealth(force: Boolean = false): Job = viewModelScope.launch {
+        if (!com.fitrank.app.logic.HealthSync.shouldSync(data.value.health, System.currentTimeMillis(), force)) return@launch
+        if (!healthLock.tryLock()) return@launch
+        try {
+            _health.update { it.copy(syncing = true) }
+            if (runCatching { health.availability() }.getOrNull() != com.fitrank.app.health.HealthAvailability.AVAILABLE) {
+                _health.update { it.copy(syncing = false, availability = runCatching { health.availability() }.getOrNull()) }
+                return@launch
+            }
+            val granted = runCatching { health.grantedPermissions() }.getOrDefault(emptySet())
+            _health.update { it.copy(availability = com.fitrank.app.health.HealthAvailability.AVAILABLE, granted = granted) }
+            val P = com.fitrank.app.health.HealthPermissions
+            val sync = com.fitrank.app.logic.HealthSync
+            val now = System.currentTimeMillis()
+            val today = LocalDate.now()
+            var error: String? = null
+            fun fail(e: Throwable) { if (error == null) error = e.message ?: e.javaClass.simpleName }
+
+            // 1) Entrenos de FitRank -> Health Connect.
+            val h0 = data.value.health
+            var exportedLogs = h0.exportedLogsUntil
+            if (P.WRITE_EXERCISE in granted) {
+                val logs = data.value.logs.filter { it.dateMillis > h0.exportedLogsUntil }
+                runCatching { health.writeWorkouts(sync.workoutsToExport(logs, h0.exportedLogsUntil)) }
+                    .onSuccess { logs.maxOfOrNull { it.dateMillis }?.let { exportedLogs = maxOf(exportedLogs, it) } }
+                    .onFailure(::fail)
+            }
+            // 2) Peso registrado en FitRank -> Health Connect.
+            var exportedWeights = h0.exportedWeightsUntil
+            if (P.WRITE_WEIGHT in granted) {
+                val weights = sync.weightsToExport(data.value.weightLog, h0.exportedWeightsUntil)
+                runCatching { health.writeWeights(weights) }
+                    .onSuccess { weights.maxOfOrNull { it.dateMillis }?.let { exportedWeights = maxOf(exportedWeights, it) } }
+                    .onFailure(::fail)
+            }
+            // 3) Peso de otras apps -> FitRank.
+            var imported = emptyList<com.fitrank.app.data.WeightEntry>()
+            if (P.READ_WEIGHT in granted) {
+                runCatching { health.readWeights(sync.importSince(h0, now)) }
+                    .onSuccess { imported = it }
+                    .onFailure(::fail)
+            }
+            // 4) Pasos de hoy.
+            var steps: Long? = null
+            if (P.READ_STEPS in granted) {
+                val start = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                runCatching { health.steps(start, now) }.onSuccess { steps = it }.onFailure(::fail)
+            }
+
+            val prevSteps = h0.steps.takeIf { h0.stepsDate == today.toString() } ?: 0L
+            var added = emptyList<com.fitrank.app.data.WeightEntry>()
+            repo.update { d ->
+                val merged = sync.mergeWeights(d.weightLog, imported)
+                added = merged - d.weightLog.toSet()
+                val latest = merged.maxByOrNull { it.dateMillis }
+                val profile = if (added.isNotEmpty() && latest != null && latest in added) d.profile.copy(bodyWeightKg = latest.kg) else d.profile
+                d.copy(
+                    profile = profile,
+                    weightLog = merged,
+                    health = d.health.copy(
+                        lastSyncMillis = now,
+                        exportedLogsUntil = maxOf(d.health.exportedLogsUntil, exportedLogs),
+                        exportedWeightsUntil = maxOf(d.health.exportedWeightsUntil, exportedWeights),
+                        importedWeightsUntil = if (P.READ_WEIGHT in granted && error == null) now else d.health.importedWeightsUntil,
+                        stepsDate = if (steps != null) today.toString() else d.health.stepsDate,
+                        steps = steps ?: d.health.steps,
+                    ),
+                )
+            }
+            _health.update { it.copy(syncing = false, error = error) }
+
+            added.maxByOrNull { it.dateMillis }?.let { w ->
+                emit(SystemEvent.Toast("Peso sincronizado", "${formatKg(w.kg)} · desde ${w.source ?: "Health Connect"}", 0, "⚖️", SystemEvent.ToastKind.INFO))
+            }
+            // Si hoy toca caminar y los pasos llegan a la meta, el hábito se completa solo.
+            val s = steps
+            if (s != null && s >= sync.STEP_GOAL && prevSteps < sync.STEP_GOAL) {
+                val walk = PlayerSystem.dailyQuest(data.value, today).objectives.firstOrNull { it.id == "walk" }
+                if (walk != null && !walk.done) toggleQuestHabit("walk")
+            }
+        } finally {
+            _health.update { it.copy(syncing = false) }
+            healthLock.unlock()
         }
     }
 
@@ -407,6 +539,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 weightLog = d.weightLog + com.fitrank.app.data.WeightEntry(System.currentTimeMillis(), kg),
             )
         }
+        syncHealth(force = true)
         val target = p.targetWeightKg ?: return@launch
         val wasReached = p.bodyWeightKg?.let { reached(start, it, target) } ?: false
         if (!wasReached && reached(start, kg, target)) {
@@ -633,6 +766,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             emitLevelUpIfNeeded(beforeInfo)
             checkDailyQuest()
+            syncHealth(force = true)
         }
     }
 

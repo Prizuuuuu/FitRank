@@ -228,5 +228,27 @@ class ScreenshotTest {
         shot("26_copia_seguridad")
     }
 
+    @Test fun healthConnect() {
+        val fake = FakeHealth(stepCount = 4200)
+        com.fitrank.app.health.HealthGateways.factory = { fake }
+        try {
+            val base = sampleData()
+            File(ApplicationProvider.getApplicationContext<Application>().filesDir, "fitrank.json").writeText(
+                Json.encodeToString(AppData.serializer(), base.copy(health = HealthSettings(enabled = true, lastSyncMillis = System.currentTimeMillis() - 5 * 60_000, stepsDate = LocalDate.now().toString(), steps = 4200)))
+            )
+            val v = AppViewModel(ApplicationProvider.getApplicationContext())
+            rule.setContent {
+                FitRankTheme {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { HealthConnectSection(v) }
+                }
+            }
+            shot("29_health_connect")
+        } finally {
+            com.fitrank.app.health.HealthGateways.factory = { com.fitrank.app.health.HealthConnectGateway(it.applicationContext) }
+        }
+    }
+
+    @Test fun healthPrivacy() { rule.setContent { FitRankTheme { com.fitrank.app.health.HealthPrivacyScreen {} } }; shot("30_privacidad_salud") }
+
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen(onRestore = {}) {} } }; shot("0_bienvenida") }
 }

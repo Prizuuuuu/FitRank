@@ -21,12 +21,13 @@ App Android (Kotlin + Jetpack Compose) para entrenar en el gimnasio con gamifica
 - **Eventos semanales**: cada lunes empieza un evento nuevo (semana de piernas, del empuje, del tirón, núcleo de acero, maratón de volumen, caza de récords o disciplina) con XP extra y 3 desafíos con recompensa. Completar los 3 da +200 XP y un título exclusivo, que puedes mostrar junto a tu nombre (Perfil → Títulos).
 - **Copia de seguridad**: guarda tus datos en un archivo (o envíalo a Drive, correo…) y restáuralo en cualquier teléfono, incluso desde la pantalla de bienvenida. La restauración se puede deshacer. Además, la copia automática de Android incluye tus datos. Inicio recuerda hacer copia si no tienes una reciente.
 - **Widget**: en la pantalla de inicio del teléfono (Jetpack Glance), con tu emblema, nivel, barra de XP, misión del día, racha y evento semanal. El botón inicia o continúa la misión de hoy. Se adapta a tamaño pequeño o grande y se actualiza solo.
+- **Health Connect**: cada entreno terminado se guarda como «Entrenamiento de fuerza» (visible en Google Fit, Samsung Health, Fitbit…); el peso se sincroniza en los dos sentidos (si te pesas con una báscula inteligente aparece solo en FitRank) y los pasos de hoy completan el hábito «Camina» al llegar a 5.000. Se activa en Perfil > Health Connect, con pantalla de privacidad propia. En Android 13 o anterior hace falta instalar la app Health Connect.
 - **Registro completo**: nombre, sexo, edad, estatura, peso, meta de peso (con IMC y ritmo saludable), problemas de salud (evitan ejercicios de riesgo y dan recomendaciones), objetivo y experiencia. Registro de peso con gráfica y celebración al alcanzar la meta.
 - **Gamificación**: XP, niveles, 8 rangos (Hierro → Leyenda) con emblemas vectoriales propios, liga semanal contra rivales virtuales, 15 logros, racha semanal, récords personales.
 - **Aprende**: catálogo de 76 ejercicios (gimnasio y casa) con instrucciones y consejos, y 20 consejos y trucos generales (consejo del día en Inicio).
 - **Perfil**: todas tus estadísticas, nivel, posición en la liga, mejores marcas, datos corporales (IMC, proteína recomendada) y ajustes para cambiar tus datos.
 
-Todos los datos se guardan en el teléfono (sin cuentas ni internet).
+Todos los datos se guardan en el teléfono (sin cuentas ni internet). Health Connect también funciona dentro del teléfono.
 
 ## Compilar
 Abre la carpeta en Android Studio y pulsa Run, o desde terminal:
@@ -39,5 +40,6 @@ Abre la carpeta en Android Studio y pulsa Run, o desde terminal:
 ## Estructura
 - `data/` modelos, catálogo de ejercicios, consejos y almacenamiento JSON
 - `logic/` gamificación (XP, niveles, rangos, liga, logros) y generador de rutinas
+- `health/` conexión con Health Connect y pantalla de privacidad
 - `ui/screens/` pantallas · `ui/components/` componentes y gráficas
 Fuente Orbitron incluida bajo licencia SIL OFL (ver app/OFL-Orbitron.txt).
