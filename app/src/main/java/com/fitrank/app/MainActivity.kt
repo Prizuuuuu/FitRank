@@ -88,7 +88,9 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
     val data by vm.data.collectAsStateWithLifecycle()
 
     if (!data.profile.onboarded) {
-        OnboardingScreen(onDone = vm::completeOnboarding)
+        val restore = rememberRestoreLauncher(vm)
+        OnboardingScreen(onRestore = restore, onDone = vm::completeOnboarding)
+        BackupDialogs(vm)
         return
     }
 
@@ -171,5 +173,6 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
             onShareLevelUp = { e -> shareCard = com.fitrank.app.share.ShareCard.LevelUp(e.to, e.rank, e.rankChanged) },
         )
         shareCard?.let { card -> com.fitrank.app.share.ShareCardDialog(card, data) { shareCard = null } }
+        BackupDialogs(vm)
     }
 }

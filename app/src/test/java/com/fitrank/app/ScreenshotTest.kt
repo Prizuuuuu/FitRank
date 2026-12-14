@@ -218,5 +218,15 @@ class ScreenshotTest {
         shot("25_evento_semanal")
     }
 
-    @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
+    @Test fun backupSection() {
+        val v = vm()
+        rule.setContent {
+            FitRankTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { BackupSection(v) }
+            }
+        }
+        shot("26_copia_seguridad")
+    }
+
+    @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen(onRestore = {}) {} } }; shot("0_bienvenida") }
 }

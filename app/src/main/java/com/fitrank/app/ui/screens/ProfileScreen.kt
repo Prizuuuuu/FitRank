@@ -240,6 +240,9 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
         NotificationSettingsSection(vm)
 
         Spacer(Modifier.height(16.dp))
+        BackupSection(vm)
+
+        Spacer(Modifier.height(16.dp))
         SectionTitle("Zona peligrosa")
         OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Text("Borrar todos mis datos")

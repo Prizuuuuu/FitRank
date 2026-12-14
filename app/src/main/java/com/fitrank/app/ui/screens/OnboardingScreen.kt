@@ -26,7 +26,7 @@ import com.fitrank.app.ui.components.MuscleChips
 
 /** Asistente inicial: nombre, objetivo, nivel, músculos y días. Genera las rutinas al terminar. */
 @Composable
-fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
+fun OnboardingScreen(onRestore: (() -> Unit)? = null, onDone: (UserProfile) -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var profile by remember { mutableStateOf(UserProfile()) }
     // El paso de músculos solo aparece en la división personalizada.
@@ -45,6 +45,12 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
             com.fitrank.app.ui.components.SegmentedBar((step + 1f) / steps.size, segments = steps.size, height = 8.dp)
             Spacer(Modifier.height(24.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (step == 0 && onRestore != null) {
+                    OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                        Text("💾  ¿Ya tienes una copia? Restaurar mis datos")
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
                 when (current) {
                     "perfil" -> PersonalStep(profile) { profile = it }
                     "cuerpo" -> BodyStep(profile) { profile = it }

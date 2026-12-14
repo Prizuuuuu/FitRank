@@ -104,4 +104,20 @@ class EventsTest {
         v.setActiveTitle(event.title); idle { v.data.value.activeTitle == event.title }
         assertEquals(event.title, Titles.active(v.data.value))
     }
+
+    @Test fun fastTapsDoNotGiveTheBonusTwice() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val today = LocalDate.now()
+        File(app.filesDir, "fitrank.json").writeText(Json.encodeToString(AppData.serializer(), completeWeek(today)))
+        val v = AppViewModel(app)
+        val cs = Events.challenges(v.data.value, today)
+        val xp0 = v.data.value.xp
+        // Los 3 desafíos (y uno repetido) reclamados sin esperar entre toques.
+        (cs + cs.first()).forEach { v.claimChallenge(it.id) }
+        val end = System.currentTimeMillis() + 5000
+        while (Events.eventFor(today).title !in v.data.value.eventTitles && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
+        repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
+        assertEquals(xp0 + cs.sumOf { it.xp } + Events.WEEK_BONUS_XP, v.data.value.xp)
+        assertEquals(1, v.events.value.count { it is SystemEvent.Toast && it.kind == SystemEvent.ToastKind.LOGRO })
+    }
 }

@@ -252,6 +252,8 @@ data class AppData(
     val eventTitles: Set<String> = emptySet(),
     /** Título que se muestra junto al nombre (null = el del rango actual). */
     val activeTitle: String? = null,
+    /** Última vez que se exportó una copia de seguridad (epoch ms). */
+    val lastBackupMillis: Long? = null,
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

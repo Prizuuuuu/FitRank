@@ -173,6 +173,24 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
         // ---- Evento y desafíos de la semana ----
         WeeklyEventCard(data, onClaim = { vm.claimChallenge(it) }, today = today)
 
+        // ---- Recordatorio de copia de seguridad (con progreso que perder y sin copia reciente) ----
+        val lastBackup = data.lastBackupMillis
+        if (data.logs.size >= 3 && (lastBackup == null || System.currentTimeMillis() - lastBackup > 30L * 86_400_000)) {
+            val saveBackup = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri -> uri?.let { vm.exportBackup(it) } }
+            AppCard {
+                SystemHeader("Protege tu progreso", "💾", Color(0xFFFFC94D))
+                Text(
+                    if (lastBackup == null) "Llevas ${data.logs.size} entrenos y aún no tienes copia de seguridad. Si cambias de teléfono, podrías perderlo todo."
+                    else "Hace más de un mes de tu última copia de seguridad.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+                Spacer(Modifier.height(10.dp))
+                SystemButton("Guardar copia ahora", { saveBackup.launch(com.fitrank.app.data.Backup.fileName()) }, Modifier.fillMaxWidth(), icon = "💾")
+            }
+        }
+
         // ---- Mensaje del sistema (consejo del día) ----
         AppCard {
             SystemHeader("Mensaje del sistema")

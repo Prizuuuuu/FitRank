@@ -23,6 +23,23 @@ object Sharing {
         return FileProvider.getUriForFile(ctx, authority(ctx), file)
     }
 
+    fun cacheText(ctx: Context, text: String, name: String): Uri {
+        val dir = File(ctx.cacheDir, "shared").apply { mkdirs() }
+        val file = File(dir, name)
+        file.writeText(text)
+        return FileProvider.getUriForFile(ctx, authority(ctx), file)
+    }
+
+    fun fileShareIntent(uri: Uri, mime: String, subject: String): Intent {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return Intent.createChooser(send, "Guardar copia en…")
+    }
+
     fun shareIntent(uri: Uri): Intent {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"

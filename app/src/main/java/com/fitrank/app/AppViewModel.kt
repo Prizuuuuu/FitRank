@@ -260,6 +260,91 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         emitLevelUpIfNeeded(before)
     }
 
+    // ---------------- Copia de seguridad ----------------
+
+    private val _importPreview = MutableStateFlow<com.fitrank.app.data.BackupFile?>(null)
+    /** Copia leída que espera confirmación antes de reemplazar los datos. */
+    val importPreview: StateFlow<com.fitrank.app.data.BackupFile?> = _importPreview.asStateFlow()
+
+    private val _backupMessage = MutableStateFlow<String?>(null)
+    /** Mensaje breve (éxito o error) para mostrar al usuario. */
+    val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
+    fun clearBackupMessage() { _backupMessage.value = null }
+
+    private val undoFile get() = java.io.File(ctx.filesDir, "fitrank.before_import.json")
+
+    /** Escribe la copia en el archivo que eligió el usuario (Descargas, Drive, etc.). */
+    fun exportBackup(uri: android.net.Uri) = viewModelScope.launch {
+        try {
+            val text = com.fitrank.app.data.Backup.encode(data.value)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: error("sin acceso")
+            }
+            markBackedUp()
+            _backupMessage.value = "✓ Copia guardada"
+        } catch (e: Exception) {
+            _backupMessage.value = "No se pudo guardar la copia"
+        }
+    }
+
+    /** Prepara la copia como archivo para enviarla por Drive, correo, WhatsApp… */
+    suspend fun backupShareIntent(): android.content.Intent? = try {
+        val text = com.fitrank.app.data.Backup.encode(data.value)
+        val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.fitrank.app.share.Sharing.cacheText(ctx, text, com.fitrank.app.data.Backup.fileName())
+        }
+        markBackedUp()
+        com.fitrank.app.share.Sharing.fileShareIntent(uri, "application/json", "Copia de seguridad de FitRank")
+    } catch (e: Exception) {
+        _backupMessage.value = "No se pudo preparar la copia"; null
+    }
+
+    private suspend fun markBackedUp() = repo.update { it.copy(lastBackupMillis = System.currentTimeMillis()) }
+
+    /** Lee una copia y la deja pendiente de confirmación. */
+    fun readBackup(uri: android.net.Uri) = viewModelScope.launch {
+        try {
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("sin acceso")
+            }
+            _importPreview.value = com.fitrank.app.data.Backup.decode(text)
+        } catch (e: com.fitrank.app.data.BackupException) {
+            _backupMessage.value = e.message
+        } catch (e: Exception) {
+            _backupMessage.value = "No se pudo abrir el archivo"
+        }
+    }
+
+    fun cancelImport() { _importPreview.value = null }
+
+    /** Reemplaza todos los datos por los de la copia (guardando antes los actuales para poder deshacer). */
+    fun confirmImport() = viewModelScope.launch {
+        val file = _importPreview.value ?: return@launch
+        _importPreview.value = null
+        cancelWorkout()
+        persistJob?.cancel()
+        val current = data.value
+        if (current.profile.onboarded) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            undoFile.writeText(com.fitrank.app.data.Backup.encode(current))
+        }
+        repo.update { file.data.copy(lastBackupMillis = file.data.lastBackupMillis ?: file.exportedAt.takeIf { t -> t > 0 }) }
+        ReminderScheduler.sync(ctx, data.value.notifications, data.value.profile.onboarded)
+        emit(SystemEvent.Toast("Copia restaurada", "Nivel ${Gamification.levelInfo(data.value.xp).level} · ${data.value.logs.size} entrenos recuperados", 0, "💾", SystemEvent.ToastKind.INFO))
+    }
+
+    fun canUndoImport(): Boolean = undoFile.exists()
+
+    /** Vuelve a los datos que había antes de la última restauración. */
+    fun undoImport() = viewModelScope.launch {
+        val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { undoFile.readText() }.getOrNull() } ?: return@launch
+        val file = runCatching { com.fitrank.app.data.Backup.decode(text) }.getOrNull() ?: return@launch
+        cancelWorkout()
+        repo.update { file.data }
+        undoFile.delete()
+        ReminderScheduler.sync(ctx, data.value.notifications, data.value.profile.onboarded)
+        _backupMessage.value = "Se han recuperado los datos anteriores"
+    }
+
     // ---------------- Eventos y desafíos semanales ----------------
 
     /** Reclama la recompensa de un desafío semanal completado. */
@@ -270,15 +355,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!c.done || c.claimed) return@launch
         playSfx(Sfx.CLAIM)
         val before = Gamification.levelInfo(data.value.xp)
-        repo.update { it.copy(claimedChallenges = it.claimedChallenges + "$week:$id", xp = it.xp + c.xp) }
+        var claimedNow = false
+        repo.update {
+            if ("$week:$id" in it.claimedChallenges) it
+            else { claimedNow = true; it.copy(claimedChallenges = it.claimedChallenges + "$week:$id", xp = it.xp + c.xp) }
+        }
+        if (!claimedNow) return@launch
         emit(SystemEvent.Toast("Desafío completado", c.title, c.xp, c.emoji, SystemEvent.ToastKind.MISION))
         // Los 3 desafíos de la semana: bonus y título del evento.
         val all = com.fitrank.app.logic.Events.challenges(data.value, today)
         if (all.all { it.claimed }) {
             val event = com.fitrank.app.logic.Events.eventFor(today)
             val newTitle = event.title !in data.value.eventTitles
-            repo.update { it.copy(xp = it.xp + com.fitrank.app.logic.Events.WEEK_BONUS_XP, eventTitles = it.eventTitles + event.title) }
-            emit(SystemEvent.Toast(
+            // El bonus se marca como reclamado dentro de la misma escritura: aunque se pulse muy rápido, solo se da una vez.
+            var granted = false
+            repo.update {
+                if ("$week:bonus" in it.claimedChallenges) it
+                else {
+                    granted = true
+                    it.copy(
+                        xp = it.xp + com.fitrank.app.logic.Events.WEEK_BONUS_XP, eventTitles = it.eventTitles + event.title,
+                        claimedChallenges = it.claimedChallenges + "$week:bonus",
+                    )
+                }
+            }
+            if (granted) emit(SystemEvent.Toast(
                 if (newTitle) "Título desbloqueado: ${event.title}" else "¡Semana dominada!",
                 "${event.label}: todos los desafíos completados", com.fitrank.app.logic.Events.WEEK_BONUS_XP, "👑", SystemEvent.ToastKind.LOGRO,
             ))
