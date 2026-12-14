@@ -209,8 +209,6 @@ private fun RestBar(rest: RestTimer, onAdd: (Int) -> Unit, onSkip: () -> Unit) {
 
 @Composable
 private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
-    val levelUp = result.after.level > result.before.level
-    val rankUp = result.after.rank != result.before.rank
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF0A1630),
@@ -218,22 +216,17 @@ private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
             Column {
                 com.fitrank.app.ui.components.SystemLabel("◈ Notificación del sistema", color = com.fitrank.app.ui.theme.Cyan, style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.height(8.dp))
-                Text(if (levelUp) "¡HAS SUBIDO DE NIVEL!\nNIVEL ${result.after.level}" else "MISIÓN COMPLETADA", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp))
+                Text("ENTRENO COMPLETADO", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (rankUp) com.fitrank.app.ui.components.RankEmblem(result.after.rank, 110.dp, Modifier.align(Alignment.CenterHorizontally))
-                if (rankUp) Text("¡Nuevo rango: ${result.after.rank.label} · Título: ${result.after.rank.title}", color = result.after.rank.color, fontWeight = FontWeight.Bold)
                 result.breakdown.lines.forEach { (label, xp) ->
                     Row { Text(label, Modifier.weight(1f)); Text("+$xp XP", fontWeight = FontWeight.Bold) }
                 }
                 HorizontalDivider()
                 Row { Text("Total", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text("+${result.breakdown.total} XP", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
                 if (result.breakdown.newRecords.isNotEmpty()) Text("📈 Récords: " + result.breakdown.newRecords.joinToString(), color = MaterialTheme.colorScheme.secondary)
-                result.newAchievements.forEach { id ->
-                    Gamification.achievements.firstOrNull { it.id == id }?.let { Text("🏅 Logro desbloqueado: ${it.emoji} ${it.title}") }
-                }
                 Spacer(Modifier.height(4.dp))
                 XpBar(result.after)
             }

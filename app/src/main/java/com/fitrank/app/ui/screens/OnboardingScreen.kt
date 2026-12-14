@@ -31,7 +31,7 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
     var profile by remember { mutableStateOf(UserProfile()) }
     // El paso de músculos solo aparece en la división personalizada.
     val steps = buildList {
-        add("perfil"); add("lugar"); add("division")
+        add("perfil"); add("cuerpo"); add("salud"); add("objetivo"); add("lugar"); add("division")
         if (profile.split == SplitType.PERSONALIZADO) add("musculos")
         add("dias")
     }
@@ -46,7 +46,10 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
             Spacer(Modifier.height(24.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 when (current) {
-                    "perfil" -> ProfileStep(profile) { profile = it }
+                    "perfil" -> PersonalStep(profile) { profile = it }
+                    "cuerpo" -> BodyStep(profile) { profile = it }
+                    "salud" -> HealthStep(profile) { profile = it }
+                    "objetivo" -> GoalStep(profile) { profile = it }
                     "lugar" -> {
                         Title("¿Dónde vas a entrenar?", "Elegiremos ejercicios que puedas hacer con lo que tienes.")
                         PlaceSelector(profile.place) { profile = profile.copy(place = it) }
@@ -73,7 +76,8 @@ fun OnboardingScreen(onDone: (UserProfile) -> Unit) {
                 }
             }
             val canContinue = when (current) {
-                "perfil" -> profile.name.isNotBlank()
+                "perfil" -> profile.personalValid()
+                "cuerpo" -> profile.bodyValid()
                 "musculos" -> profile.muscles.isNotEmpty()
                 "dias" -> profile.trainingDays.isNotEmpty()
                 else -> true
@@ -120,7 +124,7 @@ fun ChoiceCard(selected: Boolean, title: String, subtitle: String, leading: Stri
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold, color = if (selected) Ice else Ice.copy(alpha = 0.9f))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         if (selected) Text("◆", color = Cyan)
     }
@@ -152,44 +156,4 @@ private fun Title(title: String, subtitle: String) {
     Spacer(Modifier.height(8.dp))
     Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(16.dp))
-}
-
-@Composable
-fun ProfileStep(profile: UserProfile, onChange: (UserProfile) -> Unit) {
-    com.fitrank.app.ui.components.SystemLabel("● Sistema en línea", color = com.fitrank.app.ui.theme.Online, style = MaterialTheme.typography.labelSmall)
-    Spacer(Modifier.height(8.dp))
-    Text("BIENVENIDO,\nJUGADOR", style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(8.dp))
-    Text("[!] Has sido elegido para entrenar. Completa misiones diarias, gana XP, sube de nivel y desbloquea nuevos rangos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.height(24.dp))
-    OutlinedTextField(
-        value = profile.name,
-        onValueChange = { onChange(profile.copy(name = it.take(20))) },
-        label = { Text("Tu nombre o apodo") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(20.dp))
-    Text("Objetivo", fontWeight = FontWeight.Bold)
-    Goal.entries.forEach { g ->
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            RadioButton(selected = profile.goal == g, onClick = { onChange(profile.copy(goal = g)) })
-            Column {
-                Text(g.label)
-                Text("${g.description} · ${g.sets}×${g.reps}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-    Text("Experiencia", fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(8.dp))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        Level.entries.forEachIndexed { i, l ->
-            SegmentedButton(
-                selected = profile.level == l,
-                onClick = { onChange(profile.copy(level = l)) },
-                shape = SegmentedButtonDefaults.itemShape(i, Level.entries.size),
-            ) { Text(l.label, maxLines = 1) }
-        }
-    }
 }

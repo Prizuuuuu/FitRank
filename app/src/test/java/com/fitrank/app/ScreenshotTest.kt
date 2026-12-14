@@ -21,6 +21,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,7 +34,7 @@ class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun sampleData(): AppData {
-        val profile = UserProfile(name = "Nico", age = 28, bodyWeightKg = 75.0, heightCm = 178, goal = Goal.HIPERTROFIA, level = Level.INTERMEDIO, split = SplitType.PUSH_PULL_LEGS, muscles = Muscle.entries.toSet(), trainingDays = setOf(1, 3, 5), onboarded = true)
+        val profile = UserProfile(name = "Nico", age = 28, bodyWeightKg = 78.0, targetWeightKg = 72.0, sex = Sex.HOMBRE, health = setOf(HealthCondition.RODILLA), heightCm = 178, goal = Goal.HIPERTROFIA, level = Level.INTERMEDIO, split = SplitType.PUSH_PULL_LEGS, muscles = Muscle.entries.toSet(), trainingDays = setOf(1, 3, 5), onboarded = true)
         val routines = RoutineGenerator.generate(profile)
         val today = LocalDate.now()
         val logs = (0 until 14).map { i ->
@@ -46,7 +47,8 @@ class ScreenshotTest {
             )
         }
         return AppData(profile, routines, logs, xp = 26000, unlockedAchievements = setOf("first", "w10", "pr1", "vol10"),
-            questChecks = mapOf(today.toString() to setOf("water")))
+            questChecks = mapOf(today.toString() to setOf("water")),
+            weightLog = listOf(WeightEntry(System.currentTimeMillis() - 30L * 86_400_000, 81.0), WeightEntry(System.currentTimeMillis() - 15L * 86_400_000, 79.4), WeightEntry(System.currentTimeMillis(), 78.0)))
     }
 
     private fun vm(): AppViewModel {
@@ -99,5 +101,66 @@ class ScreenshotTest {
         rule.setContent { FitRankTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { com.fitrank.app.ui.screens.SplitSelector(SplitType.PUSH_PULL_LEGS) {}; com.fitrank.app.ui.screens.PlaceSelector(TrainingPlace.CASA_MANCUERNAS) {} } } }
         shot("9_divisiones")
     }
+    /** Captura una animación en el instante [ms] con el reloj de Compose detenido. */
+    private fun animShot(name: String, ms: Long, content: @androidx.compose.runtime.Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { FitRankTheme { content() } }
+        rule.mainClock.advanceTimeBy(ms)
+        shot(name)
+    }
+
+    @Test fun toast() = animShot("10_popup", 900) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 0.dp)) {
+            com.fitrank.app.ui.components.SystemToast(SystemEvent.Toast("Objetivo completado", "Bebe 2 litros de agua", 10, "✓", SystemEvent.ToastKind.MISION), 60_000) {}
+        }
+    }
+    @Test fun questCelebration() = animShot("11_mision_completada", 4200) {
+        com.fitrank.app.ui.components.DailyQuestCelebration(
+            SystemEvent.DailyQuestComplete(15, listOf("Completa el entreno · Push", "Bebe 2 litros de agua", "Alcanza tu proteína", "Duerme 7 horas o más"), 340, 50, 4)
+        ) {}
+    }
+    @Test fun levelUpCelebration() = animShot("12_nuevo_rango", 2500) {
+        com.fitrank.app.ui.components.LevelUpCelebration(SystemEvent.LevelUp(14, 15, com.fitrank.app.logic.Rank.ORO, true)) {}
+    }
+    @Test fun onboardingBody() {
+        rule.setContent { FitRankTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(24.dp)) {
+            com.fitrank.app.ui.screens.BodyStep(UserProfile(heightCm = 178, bodyWeightKg = 82.0, targetWeightKg = 75.0)) {}
+        } } }
+        shot("13_registro_cuerpo")
+    }
+    @Test fun onboardingHealth() {
+        rule.setContent { FitRankTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(24.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            com.fitrank.app.ui.screens.HealthStep(UserProfile(health = setOf(HealthCondition.RODILLA, HealthCondition.HIPERTENSION))) {}
+        } } }
+        shot("14_registro_salud")
+    }
+    private fun waitUntil(cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5000
+        while (!cond() && System.currentTimeMillis() < end) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        org.junit.Assert.assertTrue(cond())
+    }
+
+    @Test fun dailyQuestFlowEmitsPopupsAndCelebration() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val restDay = (LocalDate.now().dayOfWeek.value % 7) + 1  // un día que no es hoy
+        val data = sampleData().let { it.copy(profile = it.profile.copy(trainingDays = setOf(restDay)), routines = emptyList(), questChecks = emptyMap(), questClaimed = emptySet()) }
+        File(app.filesDir, "fitrank.json").writeText(Json.encodeToString(AppData.serializer(), data))
+        val v = AppViewModel(app)
+        val habits = com.fitrank.app.logic.PlayerSystem.dailyQuest(v.data.value, LocalDate.now()).objectives.map { it.id }
+        org.junit.Assert.assertEquals(listOf("walk", "stretch", "water", "sleep"), habits)
+        val xp0 = v.data.value.xp
+        habits.forEach { id -> v.toggleQuestHabit(id); waitUntil { id in v.data.value.questChecks[LocalDate.now().toString()].orEmpty() } }
+        waitUntil { v.events.value.any { it is SystemEvent.DailyQuestComplete } }
+        waitUntil { v.events.value.count { it is SystemEvent.Toast && it.kind == SystemEvent.ToastKind.MISION } == 4 }
+        val quest = v.events.value.filterIsInstance<SystemEvent.DailyQuestComplete>().single()
+        v.claimDailyQuest(quest)
+        waitUntil { LocalDate.now().toString() in v.data.value.questClaimed }
+        org.junit.Assert.assertEquals(xp0 + 40 + 50, v.data.value.xp)
+        org.junit.Assert.assertTrue(v.events.value.none { it is SystemEvent.DailyQuestComplete })
+    }
+
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
 }

@@ -460,8 +460,8 @@ object ExerciseCatalog {
     fun available(place: TrainingPlace): List<Exercise> = all.filter { place.allows(it) }
 
     /** Ejercicios recomendados para un músculo según lugar y nivel: compuestos primero, sin superar el nivel. */
-    fun recommended(muscle: Muscle, level: Level, place: TrainingPlace = TrainingPlace.GIMNASIO): List<Exercise> {
-        val forPlace = byMuscle(muscle).filter { place.allows(it) }
+    fun recommended(muscle: Muscle, level: Level, place: TrainingPlace = TrainingPlace.GIMNASIO, excluded: Set<String> = emptySet()): List<Exercise> {
+        val forPlace = byMuscle(muscle).filter { place.allows(it) && it.id !in excluded }
         return forPlace
             .filter { it.level.ordinal <= level.ordinal }
             .sortedWith(compareByDescending<Exercise> { score(it) }.thenBy { it.level.ordinal })

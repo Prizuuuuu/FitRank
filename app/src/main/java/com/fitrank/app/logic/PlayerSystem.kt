@@ -30,6 +30,8 @@ data class DailyQuest(val number: Int, val isTrainingDay: Boolean, val routine: 
 object PlayerSystem {
 
     const val HABIT_XP = 10
+    /** XP extra al reclamar la misión diaria completa. */
+    const val QUEST_BONUS_XP = 50
 
     /** Nivel de atributo: cada nivel cuesta 25·n XP más que el anterior. */
     private fun attrLevel(xp: Double): Pair<Int, Float> {

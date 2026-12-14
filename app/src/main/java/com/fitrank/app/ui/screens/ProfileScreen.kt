@@ -21,6 +21,7 @@ import com.fitrank.app.data.ExerciseCatalog
 import com.fitrank.app.data.Goal
 import com.fitrank.app.data.Level
 import com.fitrank.app.data.UserProfile
+import com.fitrank.app.data.excludedExercises
 import com.fitrank.app.logic.Gamification
 import com.fitrank.app.logic.localDate
 import com.fitrank.app.ui.components.AppCard
@@ -122,19 +123,18 @@ private fun ProfileStats(vm: AppViewModel) {
             InfoRow("Músculos objetivo", p.muscles.joinToString { it.label })
         }
 
-        if (p.bodyWeightKg != null || p.heightCm != null || p.age != null) {
-            SectionTitle("Datos corporales")
+        SectionTitle("Cuerpo y meta de peso")
+        WeightGoalCard(vm)
+        if (p.health.isNotEmpty() || p.healthNotes.isNotBlank()) {
+            SectionTitle("Salud")
             AppCard {
-                p.age?.let { InfoRow("Edad", "$it años") }
-                p.bodyWeightKg?.let { InfoRow("Peso", "$it kg") }
-                p.heightCm?.let { InfoRow("Altura", "$it cm") }
-                if (p.bodyWeightKg != null && p.heightCm != null && p.heightCm > 0) {
-                    val bmi = p.bodyWeightKg / ((p.heightCm / 100.0) * (p.heightCm / 100.0))
-                    InfoRow("IMC", "%.1f".format(bmi))
+                p.health.forEach { c ->
+                    Text("${c.emoji} ${c.label}", fontWeight = FontWeight.Bold, color = com.fitrank.app.ui.theme.Ice)
+                    Text(c.advice, style = MaterialTheme.typography.bodySmall, color = com.fitrank.app.ui.theme.Muted)
+                    Spacer(Modifier.height(8.dp))
                 }
-                if (p.bodyWeightKg != null && p.bodyWeightKg > 0) {
-                    InfoRow("Proteína recomendada", "${(p.bodyWeightKg * 1.6).roundToInt()}-${(p.bodyWeightKg * 2.2).roundToInt()} g/día")
-                }
+                if (p.healthNotes.isNotBlank()) InfoRow("Notas", p.healthNotes)
+                if (p.health.isNotEmpty()) Text("◈ ${p.excludedExercises.size} ejercicios de riesgo excluidos de tus rutinas", color = com.fitrank.app.ui.theme.Cyan, style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -163,46 +163,42 @@ private fun InfoRow(label: String, value: String) {
 
 @Composable
 private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
-    var p by remember(current) { mutableStateOf(current) }
-    var age by remember(current) { mutableStateOf(current.age?.toString() ?: "") }
-    var weight by remember(current) { mutableStateOf(current.bodyWeightKg?.let { trimNumber(it) } ?: "") }
-    var height by remember(current) { mutableStateOf(current.heightCm?.toString() ?: "") }
+    var p by remember { mutableStateOf(current) }
     var askRegen by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
     fun build() = p.copy(
         name = p.name.trim().ifBlank { current.name },
-        age = age.toIntOrNull()?.takeIf { it in 10..100 },
-        bodyWeightKg = weight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..400.0 },
-        heightCm = height.toIntOrNull()?.takeIf { it in 100..250 },
+        age = p.age?.takeIf { it in AGE_RANGE } ?: current.age,
+        bodyWeightKg = p.bodyWeightKg?.takeIf { it in WEIGHT_RANGE } ?: current.bodyWeightKg,
+        targetWeightKg = p.targetWeightKg?.takeIf { it in WEIGHT_RANGE } ?: current.targetWeightKg,
+        heightCm = p.heightCm?.takeIf { it in HEIGHT_RANGE } ?: current.heightCm,
     )
 
-    val planChanged = p.place != current.place || p.split != current.split || p.muscles != current.muscles || p.trainingDays != current.trainingDays || p.goal != current.goal || p.level != current.level
+    val planChanged = p.health != current.health || p.place != current.place || p.split != current.split || p.muscles != current.muscles || p.trainingDays != current.trainingDays || p.goal != current.goal || p.level != current.level
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle("Datos personales")
         OutlinedTextField(p.name, { p = p.copy(name = it.take(20)); saved = false }, label = { Text("Nombre o apodo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Text("Sexo", fontWeight = FontWeight.Bold)
+        SexSelector(p.sex) { p = p.copy(sex = it); saved = false }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumField(age, "Edad", Modifier.weight(1f)) { age = it; saved = false }
-            NumField(weight, "Peso (kg)", Modifier.weight(1f), decimal = true) { weight = it; saved = false }
-            NumField(height, "Altura (cm)", Modifier.weight(1f)) { height = it; saved = false }
+            NumberInput("Edad", p.age, { p = p.copy(age = it?.toInt()); saved = false }, Modifier.weight(1f), suffix = "años")
+            NumberInput("Estatura", p.heightCm, { p = p.copy(heightCm = it?.toInt()); saved = false }, Modifier.weight(1f), suffix = "cm")
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberInput("Peso", p.bodyWeightKg, { p = p.copy(bodyWeightKg = it); saved = false }, Modifier.weight(1f), decimal = true, suffix = "kg")
+            NumberInput("Meta de peso", p.targetWeightKg, { p = p.copy(targetWeightKg = it); saved = false }, Modifier.weight(1f), decimal = true, suffix = "kg")
+        }
+        BodySummary(p)
+
+        SectionTitle("Salud")
+        HealthSelector(p) { p = it; saved = false }
 
         SectionTitle("Entrenamiento")
         Text("Objetivo", fontWeight = FontWeight.Bold)
-        Goal.entries.forEach { g ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(p.goal == g, { p = p.copy(goal = g); saved = false })
-                Text("${g.label} · ${g.sets}×${g.reps}")
-            }
-        }
-        Text("Experiencia", fontWeight = FontWeight.Bold)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            Level.entries.forEachIndexed { i, l ->
-                SegmentedButton(p.level == l, { p = p.copy(level = l); saved = false }, SegmentedButtonDefaults.itemShape(i, Level.entries.size)) { Text(l.label, maxLines = 1) }
-            }
-        }
+        GoalSelector(p) { p = it; saved = false }
         Spacer(Modifier.height(8.dp))
         Spacer(Modifier.height(8.dp))
         Text("Dónde entrenas", fontWeight = FontWeight.Bold)
@@ -262,4 +258,57 @@ private fun NumField(value: String, label: String, modifier: Modifier, decimal: 
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         modifier = modifier,
     )
+}
+
+
+/** Tarjeta de peso: actual, meta, progreso y botón para registrar el peso de hoy. */
+@Composable
+fun WeightGoalCard(vm: AppViewModel) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    val p = data.profile
+    var showDialog by remember { mutableStateOf(false) }
+    val start = data.weightLog.firstOrNull()?.kg ?: p.bodyWeightKg
+    val current = p.bodyWeightKg
+    val target = p.targetWeightKg
+    AppCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            StatBox(current?.let { trimNumber(it) } ?: "—", "kg actual")
+            StatBox(target?.let { trimNumber(it) } ?: "—", "kg meta")
+            StatBox(bmi(current, p.heightCm)?.let { "%.1f".format(it) } ?: "—", "IMC")
+        }
+        if (start != null && current != null && target != null && kotlin.math.abs(start - target) > 0.01) {
+            val progress = ((start - current) / (start - target)).toFloat().coerceIn(0f, 1f)
+            Spacer(Modifier.height(12.dp))
+            Row {
+                com.fitrank.app.ui.components.SystemLabel("Progreso de meta", Modifier.weight(1f), color = com.fitrank.app.ui.theme.Ice)
+                Text("${(progress * 100).roundToInt()}%", color = com.fitrank.app.ui.theme.Cyan, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(6.dp))
+            com.fitrank.app.ui.components.SegmentedBar(progress, color = com.fitrank.app.ui.theme.Online)
+            val left = target - current
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (progress >= 1f) "🎯 ¡Meta alcanzada!" else "Te faltan ${trimNumber(kotlin.math.abs((left * 10).roundToInt() / 10.0))} kg (empezaste en ${trimNumber(start)} kg)",
+                style = MaterialTheme.typography.bodySmall, color = com.fitrank.app.ui.theme.Muted,
+            )
+        }
+        p.sex?.let { InfoRow("Sexo", it.label) }
+        p.age?.let { InfoRow("Edad", "$it años") }
+        p.heightCm?.let { InfoRow("Estatura", "$it cm") }
+        if (current != null) InfoRow("Proteína recomendada", "${(current * 1.6).roundToInt()}-${(current * 2.2).roundToInt()} g/día")
+        Spacer(Modifier.height(10.dp))
+        com.fitrank.app.ui.components.SystemButton("Registrar peso de hoy", { showDialog = true }, Modifier.fillMaxWidth(), icon = "⚖️")
+    }
+    if (showDialog) {
+        var value by remember { mutableStateOf<Double?>(current) }
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Registrar peso") },
+            text = { NumberInput("Peso de hoy", current, { value = it }, Modifier.fillMaxWidth(), decimal = true, suffix = "kg") },
+            confirmButton = {
+                TextButton(enabled = value != null && value!! in WEIGHT_RANGE, onClick = { vm.logWeight(value!!); showDialog = false }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancelar") } },
+        )
+    }
 }

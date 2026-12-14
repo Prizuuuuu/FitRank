@@ -40,7 +40,10 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
     val attributes = PlayerSystem.attributes(data, today)
     val nextDay = data.routines.flatMap { it.days }.minByOrNull { (it - today.dayOfWeek.value + 7) % 7 }
     val target = data.profile.trainingDays.size
-    val tip = Tips.ofTheDay(today.toEpochDay())
+    // Si hay problemas de salud, uno de cada tres días el mensaje es un recordatorio de salud.
+    val healthTip = data.profile.health.toList().takeIf { it.isNotEmpty() && today.toEpochDay() % 3 == 0L }
+        ?.let { it[(today.toEpochDay() / 3 % it.size).toInt()] }
+    val tip = healthTip?.let { com.fitrank.app.data.Tip("Salud", "${it.emoji} ${it.label}", it.advice) } ?: Tips.ofTheDay(today.toEpochDay())
     val rank = info.rank
 
     Column(
@@ -58,6 +61,17 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
             IconButton(onClick = onOpenProfile) { Icon(Icons.Default.Person, "Perfil", tint = Cyan) }
         }
         HorizontalDivider(color = SystemBlue.copy(alpha = 0.25f))
+
+        // ---- Perfil incompleto (usuarios de versiones anteriores) ----
+        val p = data.profile
+        if (p.sex == null || p.targetWeightKg == null || p.heightCm == null || p.bodyWeightKg == null) {
+            AppCard {
+                SystemHeader("Datos pendientes", "!", Color(0xFFFFC94D))
+                Text("Completa tu sexo, estatura, peso, meta de peso y salud para personalizar tu plan.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                SystemButton("Completar perfil", onOpenProfile, Modifier.fillMaxWidth(), icon = "⚡")
+            }
+        }
 
         // ---- Acción principal ----
         AppCard {
@@ -138,12 +152,21 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
             HorizontalDivider(color = SystemBlue.copy(alpha = 0.3f))
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SystemLabel("Recompensa", Modifier.weight(1f), color = Muted)
+                SystemLabel("Recompensa · racha 🔥${vm.questStreak(data.questClaimed)}", Modifier.weight(1f), color = Muted)
                 Text("+${quest.totalXp} XP", fontFamily = Display, fontWeight = FontWeight.Bold, color = if (quest.allDone) Online else Cyan)
             }
             if (quest.allDone) {
+                Spacer(Modifier.height(8.dp))
+                if (today.toString() in data.questClaimed) {
+                    SystemLabel("✓ Misión completada · +${PlayerSystem.QUEST_BONUS_XP} XP de bonus reclamados", color = Online, style = MaterialTheme.typography.labelSmall)
+                } else {
+                    SystemButton("Reclamar recompensa", {
+                        vm.claimDailyQuest(com.fitrank.app.SystemEvent.DailyQuestComplete(quest.number, quest.objectives.map { it.title }, quest.totalXp, PlayerSystem.QUEST_BONUS_XP, vm.questStreak(data.questClaimed + today.toString())))
+                    }, Modifier.fillMaxWidth(), icon = "🎁")
+                }
+            } else {
                 Spacer(Modifier.height(6.dp))
-                SystemLabel("✓ Misión completada", color = Online, style = MaterialTheme.typography.labelLarge)
+                Text("Completa todos los objetivos para ganar +${PlayerSystem.QUEST_BONUS_XP} XP de bonus", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
 

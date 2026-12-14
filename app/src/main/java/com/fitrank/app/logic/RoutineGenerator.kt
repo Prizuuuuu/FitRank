@@ -6,6 +6,8 @@ import com.fitrank.app.data.Routine
 import com.fitrank.app.data.RoutineExercise
 import com.fitrank.app.data.SplitType
 import com.fitrank.app.data.UserProfile
+import com.fitrank.app.data.excludedExercises
+import com.fitrank.app.data.extraRestSec
 import java.util.UUID
 
 /**
@@ -90,7 +92,7 @@ object RoutineGenerator {
         val exercises = mutableListOf<RoutineExercise>()
         // Grandes primero dentro de la sesión.
         for (m in dayMuscles.sortedByDescending { it in bigMuscles }) {
-            val options = ExerciseCatalog.recommended(m, profile.level, profile.place)
+            val options = ExerciseCatalog.recommended(m, profile.level, profile.place, profile.excludedExercises)
             if (options.isEmpty()) continue
             val occ = occurrence.getOrDefault(m, 0)
             occurrence[m] = occ + 1
@@ -107,7 +109,7 @@ object RoutineGenerator {
                             ex.compound -> profile.goal.reps
                             else -> profile.goal.reps + 2
                         },
-                        restSec = if (ex.compound) profile.goal.restSec else (profile.goal.restSec * 0.7).toInt(),
+                        restSec = (if (ex.compound) profile.goal.restSec else (profile.goal.restSec * 0.7).toInt()) + profile.extraRestSec,
                     )
                 }
             }

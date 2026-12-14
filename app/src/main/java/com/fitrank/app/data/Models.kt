@@ -18,6 +18,64 @@ enum class Muscle(val label: String, val emoji: String) {
 }
 
 @Serializable
+enum class Sex(val label: String) { HOMBRE("Hombre"), MUJER("Mujer"), OTRO("Prefiero no decirlo") }
+
+/**
+ * Problemas de salud: la app evita ejercicios de riesgo para cada uno y muestra recomendaciones.
+ * No sustituye la valoración de un profesional sanitario.
+ */
+@Serializable
+enum class HealthCondition(val label: String, val emoji: String, val advice: String, val avoid: Set<String> = emptySet()) {
+    RODILLA(
+        "Lesión o dolor de rodilla", "🦵",
+        "Evita impactos y flexiones profundas con carga. Prioriza rangos sin dolor y fortalece glúteos y cuádriceps de forma controlada.",
+        setOf("sentadilla", "zancadas", "zancadas_atras", "sentadilla_bulgara", "saltos_tobillo", "curl_nordico"),
+    ),
+    ESPALDA_BAJA(
+        "Dolor lumbar o hernia", "⚡",
+        "Evita cargar la columna con barra y las flexiones de tronco con peso. Mantén siempre la espalda neutra y refuerza el core con ejercicios isométricos.",
+        setOf("peso_muerto", "peso_muerto_rumano", "remo_barra", "sentadilla", "press_militar", "rueda_abdominal", "crunch_polea", "superman"),
+    ),
+    HOMBRO(
+        "Lesión de hombro", "🦴",
+        "Evita empujar por encima de la cabeza y los ejercicios con el hombro en posición extrema. Usa poco peso y calienta con rotaciones.",
+        setOf("press_militar", "fondos", "flexiones_pica", "flexiones_declinadas", "press_frances", "pullover_mancuerna", "fondos_silla"),
+    ),
+    MUNECA_CODO(
+        "Lesión de muñeca o codo", "✋",
+        "Evita apoyar todo el peso sobre las manos y los agarres que te molesten. Usa mancuernas con agarre neutro cuando puedas.",
+        setOf("flexiones_diamante", "press_frances", "fondos", "fondos_silla", "rueda_abdominal", "curl_barra"),
+    ),
+    HIPERTENSION(
+        "Hipertensión", "❤️",
+        "No aguantes la respiración al hacer fuerza (exhala al empujar), evita llegar al fallo y descansa más entre series. Controla tu tensión con tu médico.",
+        setOf("sentadilla_pared", "curl_toalla"),
+    ),
+    CORAZON(
+        "Problema cardíaco", "💓",
+        "Necesitas autorización médica antes de entrenar. Intensidad moderada, descansos largos y detén el ejercicio si notas dolor en el pecho, mareo o falta de aire.",
+        setOf("peso_muerto", "sentadilla_pared", "curl_toalla", "mountain_climbers", "curl_nordico"),
+    ),
+    ASMA(
+        "Asma", "🌬️",
+        "Ten el inhalador a mano, calienta progresivamente y evita esfuerzos explosivos largos sin descanso.",
+        setOf("mountain_climbers", "saltos_tobillo"),
+    ),
+    DIABETES(
+        "Diabetes", "🩸",
+        "Controla tu glucosa antes y después de entrenar y lleva algo de azúcar rápido. El entrenamiento de fuerza ayuda a mejorar el control de la glucosa.",
+    ),
+    EMBARAZO(
+        "Embarazo o posparto reciente", "🤰",
+        "Consulta con tu médico o matrona. Evita tumbarte boca arriba largo tiempo a partir del segundo trimestre, los ejercicios abdominales intensos y los impactos.",
+        setOf("crunch", "crunch_polea", "rueda_abdominal", "elevacion_piernas", "elevacion_piernas_suelo", "peso_muerto", "sentadilla", "saltos_tobillo", "mountain_climbers", "press_banca"),
+    ),
+}
+
+@Serializable
+data class WeightEntry(val dateMillis: Long, val kg: Double)
+
+@Serializable
 enum class Goal(val label: String, val description: String, val reps: Int, val sets: Int, val restSec: Int, val playerClass: String) {
     FUERZA("Fuerza", "Pocas repeticiones, mucho peso", 5, 5, 150, "Guerrero"),
     HIPERTROFIA("Ganar músculo", "Rango medio de repeticiones", 10, 4, 90, "Coloso"),
@@ -157,6 +215,10 @@ data class UserProfile(
     val age: Int? = null,
     val bodyWeightKg: Double? = null,
     val heightCm: Int? = null,
+    val sex: Sex? = null,
+    val targetWeightKg: Double? = null,
+    val health: Set<HealthCondition> = emptySet(),
+    val healthNotes: String = "",
     val goal: Goal = Goal.HIPERTROFIA,
     val place: TrainingPlace = TrainingPlace.GIMNASIO,
     val split: SplitType = SplitType.PERSONALIZADO,
@@ -175,4 +237,14 @@ data class AppData(
     val unlockedAchievements: Set<String> = emptySet(),
     /** Objetivos de la misión diaria completados: fecha ISO (yyyy-MM-dd) -> ids. */
     val questChecks: Map<String, Set<String>> = emptyMap(),
+    /** Días (yyyy-MM-dd) en los que se reclamó la recompensa de la misión diaria completa. */
+    val questClaimed: Set<String> = emptySet(),
+    val weightLog: List<WeightEntry> = emptyList(),
 )
+
+/** Ejercicios que se deben evitar por los problemas de salud indicados. */
+val UserProfile.excludedExercises: Set<String> get() = health.flatMap { it.avoid }.toSet()
+
+/** Con hipertensión o problemas cardíacos se alargan los descansos. */
+val UserProfile.extraRestSec: Int get() =
+    if (HealthCondition.HIPERTENSION in health || HealthCondition.CORAZON in health) 30 else 0

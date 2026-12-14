@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -64,6 +65,10 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
 
     fun go(route: String) = nav.navigate(route)
 
+    val events by vm.events.collectAsStateWithLifecycle()
+    val result by vm.result.collectAsStateWithLifecycle()
+
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -104,5 +109,8 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
             composable("ranking") { RankingScreen(vm) }
             composable("profile") { ProfileScreen(vm, onBack = { nav.popBackStack() }) }
         }
+    }
+        // Pop-ups y celebraciones por encima de todo (cuando no hay un diálogo de resumen abierto).
+        if (result == null) com.fitrank.app.ui.components.SystemOverlay(events, vm::consumeEvent) { vm.claimDailyQuest(it) }
     }
 }

@@ -17,6 +17,7 @@ import com.fitrank.app.data.UserProfile
 import com.fitrank.app.data.WorkoutLog
 import com.fitrank.app.logic.Gamification
 import com.fitrank.app.logic.LevelInfo
+import com.fitrank.app.logic.Rank
 import com.fitrank.app.logic.PlayerSystem
 import com.fitrank.app.logic.RoutineGenerator
 import com.fitrank.app.logic.XpBreakdown
@@ -42,6 +43,36 @@ data class WorkoutResult(
     val newAchievements: List<String>,
 )
 
+/** Eventos del sistema que se muestran como pop-ups o celebraciones a pantalla completa. */
+sealed interface SystemEvent {
+    val id: Long
+
+    enum class ToastKind { MISION, LOGRO, RECORD, EJERCICIO, INFO }
+
+    data class Toast(
+        val title: String,
+        val message: String,
+        val xp: Int = 0,
+        val icon: String = "◈",
+        val kind: ToastKind = ToastKind.INFO,
+        override val id: Long = nextEventId(),
+    ) : SystemEvent
+
+    data class LevelUp(val from: Int, val to: Int, val rank: Rank, val rankChanged: Boolean, override val id: Long = nextEventId()) : SystemEvent
+
+    data class DailyQuestComplete(
+        val questNumber: Int,
+        val objectives: List<String>,
+        val earnedXp: Int,
+        val bonusXp: Int,
+        val questStreak: Int,
+        override val id: Long = nextEventId(),
+    ) : SystemEvent
+}
+
+private var eventCounter = 0L
+private fun nextEventId() = ++eventCounter
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = Repository(app)
@@ -58,11 +89,106 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var restJob: Job? = null
 
+    private val _events = MutableStateFlow<List<SystemEvent>>(emptyList())
+    /** Cola de pop-ups/celebraciones; la interfaz muestra el primero y llama a [consumeEvent]. */
+    val events: StateFlow<List<SystemEvent>> = _events.asStateFlow()
+
+    init {
+        // Si la misión de hoy quedó completa sin reclamar (p. ej. se cerró la app), se vuelve a ofrecer.
+        viewModelScope.launch { delay(600); checkDailyQuest() }
+    }
+
+    private fun emit(event: SystemEvent) {
+        _events.update { it + event }
+        when (event) {
+            is SystemEvent.Toast -> vibrate(longArrayOf(0, 40, 60, 40))
+            else -> vibrate(longArrayOf(0, 80, 80, 80, 80, 250))
+        }
+    }
+
+    fun consumeEvent(id: Long) = _events.update { list -> list.filterNot { it.id == id } }
+
+    /** Suma XP y lanza la celebración de subida de nivel si corresponde. */
+    private suspend fun addXp(amount: Int) {
+        val before = Gamification.levelInfo(data.value.xp)
+        repo.update { it.copy(xp = (it.xp + amount).coerceAtLeast(0)) }
+        emitLevelUpIfNeeded(before)
+    }
+
+    private fun emitLevelUpIfNeeded(before: LevelInfo) {
+        val after = Gamification.levelInfo(data.value.xp)
+        if (after.level > before.level) emit(SystemEvent.LevelUp(before.level, after.level, after.rank, after.rank != before.rank))
+    }
+
+    /** Racha de días seguidos con la misión diaria completada (hasta ayer u hoy). */
+    fun questStreak(claimed: Set<String> = data.value.questClaimed): Int {
+        var day = LocalDate.now()
+        if (day.toString() !in claimed) day = day.minusDays(1)
+        var n = 0
+        while (day.toString() in claimed) { n++; day = day.minusDays(1) }
+        return n
+    }
+
+    private fun checkDailyQuest() {
+        val d = data.value
+        if (!d.profile.onboarded) return
+        val today = LocalDate.now()
+        val quest = PlayerSystem.dailyQuest(d, today)
+        val pending = _events.value.any { it is SystemEvent.DailyQuestComplete }
+        if (quest.objectives.isNotEmpty() && quest.allDone && today.toString() !in d.questClaimed && !pending) {
+            emit(
+                SystemEvent.DailyQuestComplete(
+                    quest.number, quest.objectives.map { it.title }, quest.totalXp, PlayerSystem.QUEST_BONUS_XP,
+                    questStreak(d.questClaimed + today.toString()),
+                )
+            )
+        }
+    }
+
+    /** Reclama la recompensa extra de la misión diaria completa. */
+    fun claimDailyQuest(event: SystemEvent.DailyQuestComplete) = viewModelScope.launch {
+        consumeEvent(event.id)
+        val key = LocalDate.now().toString()
+        if (key in data.value.questClaimed) return@launch
+        val before = Gamification.levelInfo(data.value.xp)
+        repo.update { it.copy(questClaimed = (it.questClaimed + key).filter { d -> d >= LocalDate.now().minusDays(400).toString() }.toSet(), xp = it.xp + event.bonusXp) }
+        emitLevelUpIfNeeded(before)
+    }
+
+    /** Registra el peso corporal de hoy y celebra si se alcanza la meta. */
+    fun logWeight(kg: Double) = viewModelScope.launch {
+        val p = data.value.profile
+        val start = data.value.weightLog.firstOrNull()?.kg ?: p.bodyWeightKg
+        repo.update { d ->
+            d.copy(
+                profile = d.profile.copy(bodyWeightKg = kg),
+                weightLog = d.weightLog + com.fitrank.app.data.WeightEntry(System.currentTimeMillis(), kg),
+            )
+        }
+        val target = p.targetWeightKg ?: return@launch
+        val wasReached = p.bodyWeightKg?.let { reached(start, it, target) } ?: false
+        if (!wasReached && reached(start, kg, target)) {
+            emit(SystemEvent.Toast("¡Meta de peso alcanzada!", "Has llegado a ${formatKg(kg)}. ¡Define una nueva meta!", 100, "🎯", SystemEvent.ToastKind.LOGRO))
+            addXp(100)
+        } else {
+            emit(SystemEvent.Toast("Peso registrado", "${formatKg(kg)} · meta ${formatKg(target)}", 0, "⚖️", SystemEvent.ToastKind.INFO))
+        }
+    }
+
+    private fun reached(start: Double?, current: Double, target: Double): Boolean =
+        if (start == null || start >= target) current <= target else current >= target
+
     // ---------------- Perfil y rutinas ----------------
 
     fun completeOnboarding(profile: UserProfile) = viewModelScope.launch {
         val p = profile.copy(onboarded = true)
-        repo.update { it.copy(profile = p, routines = RoutineGenerator.generate(p)) }
+        repo.update {
+            it.copy(
+                profile = p, routines = RoutineGenerator.generate(p),
+                weightLog = p.bodyWeightKg?.let { kg -> listOf(com.fitrank.app.data.WeightEntry(System.currentTimeMillis(), kg)) } ?: emptyList(),
+            )
+        }
+        emit(SystemEvent.Toast("Jugador registrado", "Tu plan está listo. ¡Completa tu primera misión!", 0, "⚡", SystemEvent.ToastKind.MISION))
     }
 
     fun updateProfile(profile: UserProfile, regenerate: Boolean) = viewModelScope.launch {
@@ -90,13 +216,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Marca o desmarca un hábito de la misión diaria de hoy (+/- XP). */
     fun toggleQuestHabit(id: String) = viewModelScope.launch {
         val key = LocalDate.now().toString()
+        val wasDone = id in data.value.questChecks[key].orEmpty()
+        val before = Gamification.levelInfo(data.value.xp)
         repo.update { d ->
             val current = d.questChecks[key].orEmpty()
-            val done = id in current
-            val updated = if (done) current - id else current + id
+            val updated = if (wasDone) current - id else current + id
             // Solo se guarda el historial de los últimos 60 días.
             val pruned = (d.questChecks + (key to updated)).filterKeys { it >= LocalDate.now().minusDays(60).toString() }
-            d.copy(questChecks = pruned, xp = (d.xp + if (done) -PlayerSystem.HABIT_XP else PlayerSystem.HABIT_XP).coerceAtLeast(0))
+            d.copy(questChecks = pruned, xp = (d.xp + if (wasDone) -PlayerSystem.HABIT_XP else PlayerSystem.HABIT_XP).coerceAtLeast(0))
+        }
+        if (!wasDone) {
+            val title = PlayerSystem.dailyQuest(data.value, LocalDate.now()).objectives.firstOrNull { it.id == id }?.title ?: "Objetivo"
+            emit(SystemEvent.Toast("Objetivo completado", title, PlayerSystem.HABIT_XP, "✓", SystemEvent.ToastKind.MISION))
+            emitLevelUpIfNeeded(before)
+            checkDailyQuest()
         }
     }
 
@@ -155,7 +288,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             })
         }
-        if (nowDone) startRest(ex.restSec)
+        if (nowDone) {
+            startRest(ex.restSec)
+            val updated = _session.value?.exercises?.getOrNull(exIndex)
+            if (updated != null && updated.sets.isNotEmpty() && updated.sets.all { it.done }) {
+                val name = com.fitrank.app.data.ExerciseCatalog.get(updated.exerciseId)?.name ?: "Ejercicio"
+                emit(SystemEvent.Toast("Ejercicio completado", "$name · ${updated.sets.size} series", updated.sets.size * 10, "⚔️", SystemEvent.ToastKind.EJERCICIO))
+            }
+        }
     }
 
     fun addSet(exIndex: Int) = editExercise(exIndex) { e ->
@@ -205,12 +345,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 newAch = (unlocked - d.unlockedAchievements).toList()
                 updated.copy(unlockedAchievements = d.unlockedAchievements + unlocked)
             }
-            _result.value = WorkoutResult(
-                breakdown,
-                Gamification.levelInfo(before.xp),
-                Gamification.levelInfo(data.value.xp),
-                newAch,
-            )
+            val beforeInfo = Gamification.levelInfo(before.xp)
+            _result.value = WorkoutResult(breakdown, beforeInfo, Gamification.levelInfo(data.value.xp), newAch)
+            // Pop-ups que se muestran al cerrar el resumen del entreno.
+            breakdown.newRecords.forEach { emit(SystemEvent.Toast("¡Nuevo récord personal!", it, 100, "📈", SystemEvent.ToastKind.RECORD)) }
+            newAch.forEach { id ->
+                Gamification.achievements.firstOrNull { it.id == id }?.let {
+                    emit(SystemEvent.Toast("Logro desbloqueado: ${it.title}", it.description, 0, it.emoji, SystemEvent.ToastKind.LOGRO))
+                }
+            }
+            if (PlayerSystem.dailyQuest(data.value, today).objectives.any { it.id == "workout" && it.done }) {
+                emit(SystemEvent.Toast("Objetivo completado", "Entreno del día", breakdown.total, "✓", SystemEvent.ToastKind.MISION))
+            }
+            emitLevelUpIfNeeded(beforeInfo)
+            checkDailyQuest()
         }
     }
 
@@ -239,7 +387,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _rest.value = null
     }
 
-    private fun vibrate() {
+    private fun vibrate(pattern: LongArray = longArrayOf(0, 300, 150, 300, 150, 500)) {
         val ctx = getApplication<Application>()
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -247,7 +395,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             @Suppress("DEPRECATION")
             ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
-        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300, 150, 500), -1))
+        try {
+            if (vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        } catch (_: Exception) { }
     }
 }
 

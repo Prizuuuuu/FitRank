@@ -59,6 +59,26 @@ class LogicTest {
     }
 
     @Test
+    fun healthConditionsExcludeRiskyExercises() {
+        val all = HealthCondition.entries.toSet()
+        for (place in TrainingPlace.entries) for (split in SplitType.entries) {
+            for (conds in listOf(all) + HealthCondition.entries.map { setOf(it) }) {
+                val profile = UserProfile(place = place, split = split, health = conds, trainingDays = setOf(1, 3, 5), muscles = Muscle.entries.toSet())
+                val routines = RoutineGenerator.generate(profile)
+                val ids = routines.flatMap { r -> r.exercises.map { it.exerciseId } }
+                assertTrue("$place $split $conds", ids.none { it in profile.excludedExercises })
+                routines.forEach { assertTrue("$place $split ${it.name} $conds", it.exercises.size >= 2) }
+            }
+        }
+        // Todos los ids de exclusión existen en el catálogo.
+        HealthCondition.entries.flatMap { it.avoid }.forEach { assertNotNull(it, ExerciseCatalog.get(it)) }
+        // Hipertensión alarga los descansos.
+        val r1 = RoutineGenerator.generate(UserProfile(trainingDays = setOf(1), muscles = setOf(Muscle.PECHO)))
+        val r2 = RoutineGenerator.generate(UserProfile(trainingDays = setOf(1), muscles = setOf(Muscle.PECHO), health = setOf(HealthCondition.HIPERTENSION)))
+        assertEquals(r1[0].exercises[0].restSec + 30, r2[0].exercises[0].restSec)
+    }
+
+    @Test
     fun pplSixDaysRotatesExercises() {
         val routines = RoutineGenerator.generate(UserProfile(split = SplitType.PUSH_PULL_LEGS, trainingDays = (1..6).toSet(), level = Level.AVANZADO))
         assertEquals(listOf("Push A", "Pull A", "Pierna A", "Push B", "Pull B", "Pierna B"), routines.map { it.name.substringBefore(" ·") })

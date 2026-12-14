@@ -84,6 +84,18 @@ fun ProgressScreen(vm: AppViewModel) {
                     }
                 }
             }
+            if (data.weightLog.size >= 2) item {
+                AppCard {
+                    Text("Peso corporal (kg)", fontWeight = FontWeight.Bold)
+                    data.profile.targetWeightKg?.let { Text("Meta: ${formatKg(it)}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                    val entries = data.weightLog.sortedBy { it.dateMillis }
+                    LineChart(
+                        entries.map { it.kg.toFloat() },
+                        entries.map { java.time.Instant.ofEpochMilli(it.dateMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(fmt) },
+                        com.fitrank.app.ui.theme.Online, unit = " kg",
+                    )
+                }
+            }
             item { Text("Historial", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             items(logs.reversed(), key = { it.id }) { log ->
                 AppCard {
