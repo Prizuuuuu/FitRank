@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,10 +42,13 @@ fun ProfileScreen(vm: AppViewModel, onBack: () -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
+        var shareProfile by remember { mutableStateOf(false) }
         TopAppBar(
             title = { Text("◈ PERFIL") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
+            actions = { IconButton(onClick = { shareProfile = true }) { Icon(Icons.Default.Share, "Compartir ficha") } },
         )
+        if (shareProfile) com.fitrank.app.share.ShareCardDialog(com.fitrank.app.share.ShareCard.Profile, vm.data.value) { shareProfile = false }
         TabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("ESTADÍSTICAS", letterSpacing = 1.5.sp) })
             Tab(tab == 1, { tab = 1 }, text = { Text("AJUSTES", letterSpacing = 1.5.sp) })

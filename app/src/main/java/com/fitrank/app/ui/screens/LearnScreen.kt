@@ -107,6 +107,15 @@ fun ExerciseDetailScreen(vm: AppViewModel, exerciseId: String, onBack: () -> Uni
                 Text("Series registradas: ${history.size}")
                 Text("Peso máximo: ${formatKg(history.maxOf { it.weight })}")
                 if (best != null) Text("1RM estimado: ${formatKg(Math.round(best * 10) / 10.0)}")
+                val top = history.maxByOrNull { Gamification.estimated1RM(it) }
+                if (top != null) {
+                    var share by remember { mutableStateOf(false) }
+                    Spacer(Modifier.height(8.dp))
+                    com.fitrank.app.share.ShareButton("Compartir mi récord") { share = true }
+                    if (share) com.fitrank.app.share.ShareCardDialog(
+                        com.fitrank.app.share.ShareCard.Record(ex.name, top.weight, top.reps, Gamification.estimated1RM(top)), data,
+                    ) { share = false }
+                }
             }
         }
     }

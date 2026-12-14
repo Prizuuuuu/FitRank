@@ -48,13 +48,14 @@ fun SystemOverlay(
     onConsume: (Long) -> Unit,
     onClaimQuest: (SystemEvent.DailyQuestComplete) -> Unit,
     onShown: (SystemEvent) -> Unit = {},
+    onShareLevelUp: ((SystemEvent.LevelUp) -> Unit)? = null,
 ) {
     val head = events.firstOrNull() ?: return
     key(head.id) {
         LaunchedEffect(Unit) { onShown(head) }
         when (head) {
             is SystemEvent.Toast -> SystemToast(head) { onConsume(head.id) }
-            is SystemEvent.LevelUp -> LevelUpCelebration(head) { onConsume(head.id) }
+            is SystemEvent.LevelUp -> LevelUpCelebration(head, onShare = onShareLevelUp?.let { f -> { f(head) } }) { onConsume(head.id) }
             is SystemEvent.DailyQuestComplete -> DailyQuestCelebration(head) { onClaimQuest(head) }
         }
     }
@@ -311,7 +312,7 @@ fun DailyQuestCelebration(event: SystemEvent.DailyQuestComplete, onClaim: () -> 
 // =====================================================================
 
 @Composable
-fun LevelUpCelebration(event: SystemEvent.LevelUp, onContinue: () -> Unit) {
+fun LevelUpCelebration(event: SystemEvent.LevelUp, onShare: (() -> Unit)? = null, onContinue: () -> Unit) {
     val appear = remember { Animatable(0f) }
     val emblemScale = remember { Animatable(0f) }
     var counting by remember { mutableStateOf(false) }
@@ -354,7 +355,13 @@ fun LevelUpCelebration(event: SystemEvent.LevelUp, onContinue: () -> Unit) {
             Text(event.rank.motto, color = Muted)
             Spacer(Modifier.height(28.dp))
             AnimatedVisibility(level == event.to && counting, enter = scaleIn(spring(dampingRatio = 0.45f)) + fadeIn()) {
-                SystemButton("Continuar", onContinue, Modifier.fillMaxWidth())
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SystemButton("Continuar", onContinue, Modifier.fillMaxWidth())
+                    if (onShare != null) {
+                        Spacer(Modifier.height(10.dp))
+                        com.fitrank.app.share.ShareButton(if (event.rankChanged) "Presumir mi nuevo rango" else "Compartir", onClick = onShare)
+                    }
+                }
             }
         }
     }

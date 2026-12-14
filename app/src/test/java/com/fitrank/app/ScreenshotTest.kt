@@ -120,7 +120,7 @@ class ScreenshotTest {
         ) {}
     }
     @Test fun levelUpCelebration() = animShot("12_nuevo_rango", 2500) {
-        com.fitrank.app.ui.components.LevelUpCelebration(SystemEvent.LevelUp(14, 15, com.fitrank.app.logic.Rank.ORO, true)) {}
+        com.fitrank.app.ui.components.LevelUpCelebration(SystemEvent.LevelUp(14, 15, com.fitrank.app.logic.Rank.ORO, true), onShare = {}) {}
     }
     @Test fun onboardingBody() {
         rule.setContent { FitRankTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(24.dp)) {

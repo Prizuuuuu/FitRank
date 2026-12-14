@@ -44,7 +44,7 @@ fun WorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     var tipFor by remember { mutableStateOf<String?>(null) }
 
     result?.let {
-        ResultDialog(it) { vm.dismissResult(); onClose() }
+        ResultDialog(it, vm.data.value) { vm.dismissResult(); onClose() }
         return
     }
     val s = session ?: run {
@@ -213,7 +213,11 @@ private fun RestBar(rest: RestTimer, onAdd: (Int) -> Unit, onSkip: () -> Unit) {
 }
 
 @Composable
-private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
+private fun ResultDialog(result: WorkoutResult, data: com.fitrank.app.data.AppData, onDismiss: () -> Unit) {
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing && result.log != null) {
+        com.fitrank.app.share.ShareCardDialog(com.fitrank.app.share.ShareCard.Workout(result.log), data) { sharing = false }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF0A1630),
@@ -237,6 +241,7 @@ private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { com.fitrank.app.ui.components.SystemButton("Aceptar", onDismiss) },
+        dismissButton = { if (result.log != null) com.fitrank.app.share.ShareButton { sharing = true } },
     )
 }
 

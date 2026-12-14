@@ -46,6 +46,7 @@ data class WorkoutResult(
     val before: LevelInfo,
     val after: LevelInfo,
     val newAchievements: List<String>,
+    val log: WorkoutLog? = null,
 )
 
 /** Eventos del sistema que se muestran como pop-ups o celebraciones a pantalla completa. */
@@ -469,7 +470,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 updated.copy(unlockedAchievements = d.unlockedAchievements + unlocked)
             }
             val beforeInfo = Gamification.levelInfo(before.xp)
-            _result.value = WorkoutResult(breakdown, beforeInfo, Gamification.levelInfo(data.value.xp), newAch)
+            _result.value = WorkoutResult(breakdown, beforeInfo, Gamification.levelInfo(data.value.xp), newAch, log)
             // Pop-ups que se muestran al cerrar el resumen del entreno.
             overloads.forEach { e ->
                 val t = e.target!!

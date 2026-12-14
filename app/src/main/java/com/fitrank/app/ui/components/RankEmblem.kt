@@ -49,6 +49,15 @@ fun RankEmblem(rank: Rank, size: Dp = 64.dp, modifier: Modifier = Modifier, lock
     }
 }
 
+/** Dibuja el emblema en un DrawScope cualquiera (p. ej. para generar imágenes para compartir). */
+fun DrawScope.drawRankEmblem(rank: Rank, sizePx: Float, topLeft: Offset = Offset.Zero) {
+    val s = sizePx / 100f
+    withTransform({
+        translate(topLeft.x, topLeft.y)
+        scale(s, s, pivot = Offset.Zero)
+    }) { drawEmblem(rank.ordinal, palettes.getValue(rank), glow = true) }
+}
+
 private fun EmblemPalette.desaturated() = EmblemPalette(
     Color(0xFF6E7785), Color(0xFF3A4250), Color(0xFF181D25), Color(0xFF4A5566),
 )

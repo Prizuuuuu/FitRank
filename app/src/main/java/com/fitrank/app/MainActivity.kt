@@ -120,6 +120,7 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
     }
 
     val events by vm.events.collectAsStateWithLifecycle()
+    var shareCard by androidx.compose.runtime.remember { mutableStateOf<com.fitrank.app.share.ShareCard?>(null) }
     val result by vm.result.collectAsStateWithLifecycle()
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
@@ -165,6 +166,10 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
         }
     }
         // Pop-ups y celebraciones por encima de todo (cuando no hay un diálogo de resumen abierto).
-        if (result == null) com.fitrank.app.ui.components.SystemOverlay(events, vm::consumeEvent, { vm.claimDailyQuest(it) }, vm::onEventShown)
+        if (result == null) com.fitrank.app.ui.components.SystemOverlay(
+            events, vm::consumeEvent, { vm.claimDailyQuest(it) }, vm::onEventShown,
+            onShareLevelUp = { e -> shareCard = com.fitrank.app.share.ShareCard.LevelUp(e.to, e.rank, e.rankChanged) },
+        )
+        shareCard?.let { card -> com.fitrank.app.share.ShareCardDialog(card, data) { shareCard = null } }
     }
 }
