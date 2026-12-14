@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Color de los bordes de la ilustración del icono (solo asoma con algunas máscaras). -->
+    <color name="ic_launcher_background">#FF200166</color>
+</resources>

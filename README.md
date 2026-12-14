@@ -33,9 +33,20 @@ Todos los datos se guardan en el teléfono (sin cuentas ni internet). Health Con
 Abre la carpeta en Android Studio y pulsa Run, o desde terminal:
 
 ```
-./gradlew assembleDebug          # APK en app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug          # APK de pruebas («FitRank Dev») en app/build/outputs/apk/debug/
+./gradlew bundleRelease          # paquete para Play Store (necesita la firma, ver play-store/PUBLICAR.md)
 ./gradlew testDebugUnitTest      # pruebas de lógica + capturas en app/build/screens
 ```
+
+## Publicar en Play Store
+Todo lo necesario está en [`play-store/`](play-store/):
+- [`PUBLICAR.md`](play-store/PUBLICAR.md): guía paso a paso (cuenta, firma, Play Console, seguridad de los datos, Health Connect, prueba cerrada).
+- [`ficha.md`](play-store/ficha.md): nombre, descripciones y categoría.
+- `graficos/`: icono 512 px, gráfico destacado y 8 capturas.
+- Política de privacidad en [`docs/`](docs/) (GitHub Pages).
+- El paquete firmado (.aab) lo genera GitHub Actions: **Actions > Versión para Play Store > Run workflow**.
+
+Para regenerar los gráficos: `./gradlew testDebugUnitTest`, `python3 tools/prepare_icons.py` y `python3 tools/store_assets.py`.
 
 ## Estructura
 - `data/` modelos, catálogo de ejercicios, consejos y almacenamiento JSON

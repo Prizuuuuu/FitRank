@@ -60,7 +60,12 @@ fun HealthPrivacyScreen(onClose: () -> Unit) {
             Item("🚫", "Sin publicidad", "Los datos de salud nunca se usan para anuncios ni se venden.")
             Item("🔓", "Tú decides", "Puedes quitar los permisos cuando quieras desde Health Connect o desconectar en Perfil > Health Connect.")
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        TextButton(onClick = { com.fitrank.app.ui.screens.openUrl(ctx, com.fitrank.app.ui.screens.Links.PRIVACY) }) {
+            Text("Leer la política de privacidad completa")
+        }
+        Spacer(Modifier.height(8.dp))
         Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Entendido") }
     }
 }

@@ -251,6 +251,8 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
             Text("Borrar todos mis datos")
         }
         Spacer(Modifier.height(16.dp))
+        AboutSection()
+        Spacer(Modifier.height(16.dp))
     }
 
     if (askRegen) AlertDialog(

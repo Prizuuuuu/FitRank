@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,17 +12,43 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.fitrank.app"
+        // Identificador único en Play Store: no se puede cambiar después de publicar.
+        applicationId = "io.github.prizuuuuu.fitrank"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        // Play exige un número mayor en cada subida: GitHub Actions usa el número de ejecución.
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+    }
+
+    // Firma de subida a Play Store: keystore.properties (local, fuera de git) o variables de entorno (GitHub Actions).
+    val keystore = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun secret(key: String, env: String): String? = keystore.getProperty(key) ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+    val storePath = secret("storeFile", "FITRANK_KEYSTORE")
+
+    signingConfigs {
+        if (storePath != null) {
+            create("upload") {
+                storeFile = rootProject.file(storePath)
+                storePassword = secret("storePassword", "FITRANK_KEYSTORE_PASSWORD")
+                keyAlias = secret("keyAlias", "FITRANK_KEY_ALIAS")
+                keyPassword = secret("keyPassword", "FITRANK_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            // Para publicar en Play Store, configura aquí tu propia firma (signingConfig).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("upload")
+        }
+        debug {
+            // La versión de pruebas convive con la de Play Store en el mismo teléfono.
+            applicationIdSuffix = ".debug"
         }
     }
     compileOptions {

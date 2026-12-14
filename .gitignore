@@ -5,3 +5,8 @@ local.properties
 *.iml
 .kotlin/
 muestra_sonidos.mp3
+# Firma de Play Store: nunca al repositorio
+keystore.properties
+*.jks
+*.keystore
+*.jks.base64.txt
