@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fitrank.app.AppViewModel
 import com.fitrank.app.data.ExerciseCatalog
 import com.fitrank.app.data.Muscle
+import com.fitrank.app.data.TrainingPlace
 import com.fitrank.app.data.Tips
 import com.fitrank.app.formatKg
 import com.fitrank.app.logic.Gamification
@@ -26,7 +27,8 @@ import com.fitrank.app.ui.components.AppCard
 /** Biblioteca de ejercicios + consejos y trucos. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LearnScreen(onOpenExercise: (String) -> Unit) {
+fun LearnScreen(place: TrainingPlace = TrainingPlace.GIMNASIO, onOpenExercise: (String) -> Unit) {
+    var onlyAvailable by remember { mutableStateOf(true) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filter by remember { mutableStateOf<Muscle?>(null) }
 
@@ -37,8 +39,11 @@ fun LearnScreen(onOpenExercise: (String) -> Unit) {
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("CONSEJOS", letterSpacing = 1.5.sp) })
         }
         if (tab == 0) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { MuscleFilterRow(filter) { filter = it } }
-            val list = if (filter == null) ExerciseCatalog.all else ExerciseCatalog.byMuscle(filter!!)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                PlaceToggle(place, onlyAvailable) { onlyAvailable = it }
+                MuscleFilterRow(filter) { filter = it }
+            }
+            val list = filteredExercises(filter, if (onlyAvailable) place else null)
             LazyColumn {
                 items(list, key = { it.id }) { ex -> ExerciseRow(ex) { onOpenExercise(ex.id) } }
             }

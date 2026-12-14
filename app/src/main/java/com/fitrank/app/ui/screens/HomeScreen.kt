@@ -84,7 +84,7 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
                             .background(Brush.radialGradient(listOf(rank.color.copy(alpha = 0.45f), Navy)))
                             .border(1.5.dp, Brush.verticalGradient(listOf(Cyan, SystemBlue)), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(rank.emoji, fontSize = 40.sp) }
+                    ) { RankEmblem(rank, 78.dp) }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.Top) {
@@ -117,7 +117,7 @@ fun HomeScreen(vm: AppViewModel, onOpenWorkout: () -> Unit, onOpenProfile: () ->
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 StatBox("${Gamification.workoutsThisWeek(data.logs, today)}/$target", "semana")
                 StatBox("🔥${Gamification.weeklyStreak(data.logs, target, today)}", "racha")
-                StatBox("${rank.emoji} ${rank.label}", "rango")
+                StatBox(rank.label, "rango")
             }
             TextButton(onClick = onOpenRanking, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 SystemLabel("Ver ranking ›", color = Cyan, spacing = 2f)

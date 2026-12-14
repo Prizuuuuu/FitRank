@@ -96,7 +96,7 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
                 RoutineEditorScreen(vm, routineId = entry.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
             composable("workout") { WorkoutScreen(vm, onClose = { nav.popBackStack() }) }
-            composable("learn") { LearnScreen(onOpenExercise = { go("exercise/$it") }) }
+            composable("learn") { LearnScreen(data.profile.place, onOpenExercise = { go("exercise/$it") }) }
             composable("exercise/{id}") { entry ->
                 ExerciseDetailScreen(vm, entry.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() })
             }

@@ -88,7 +88,7 @@ fun WorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
         rest?.let { RestBar(it, onAdd = { vm.addRestTime(it) }, onSkip = vm::skipRest) }
     }
 
-    if (showPicker) ExercisePickerDialog(onDismiss = { showPicker = false }) { vm.addExercise(it.id); showPicker = false }
+    if (showPicker) ExercisePickerDialog(vm.data.value.profile.place, onDismiss = { showPicker = false }) { vm.addExercise(it.id); showPicker = false }
     if (confirmCancel) AlertDialog(
         onDismissRequest = { confirmCancel = false },
         title = { Text("¿Descartar entreno?") },
@@ -126,7 +126,7 @@ private fun ExerciseCard(vm: AppViewModel, exIndex: Int, ex: SessionExercise, on
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Serie", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall)
                 Text("Peso (kg)", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                Text(if (info.id == "plancha") "Segundos" else "Reps", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                Text(if (info.isTimed) "Segundos" else "Reps", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.width(48.dp))
             }
             ex.sets.forEachIndexed { setIndex, set ->
@@ -223,7 +223,8 @@ private fun ResultDialog(result: WorkoutResult, onDismiss: () -> Unit) {
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (rankUp) Text("${result.after.rank.emoji} Nuevo rango: ${result.after.rank.label} · Título: ${result.after.rank.title}", color = result.after.rank.color, fontWeight = FontWeight.Bold)
+                if (rankUp) com.fitrank.app.ui.components.RankEmblem(result.after.rank, 110.dp, Modifier.align(Alignment.CenterHorizontally))
+                if (rankUp) Text("¡Nuevo rango: ${result.after.rank.label} · Título: ${result.after.rank.title}", color = result.after.rank.color, fontWeight = FontWeight.Bold)
                 result.breakdown.lines.forEach { (label, xp) ->
                     Row { Text(label, Modifier.weight(1f)); Text("+$xp XP", fontWeight = FontWeight.Bold) }
                 }

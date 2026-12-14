@@ -36,6 +36,7 @@ object ExerciseCatalog {
             "Sujétate en las paralelas, inclina el torso hacia delante y baja hasta que los hombros queden a la altura de los codos.",
             listOf("Más inclinación = más pecho; torso vertical = más tríceps.", "No bajes más de lo que tu hombro tolere."),
             compound = true,
+            needsApparatus = true,
         ),
         // ---------- ESPALDA ----------
         Exercise(
@@ -43,6 +44,7 @@ object ExerciseCatalog {
             "Cuélgate con agarre prono algo más ancho que los hombros y tira hasta que la barbilla supere la barra.",
             listOf("Inicia el movimiento bajando las escápulas.", "Si aún no puedes, usa una banda elástica o haz negativas lentas."),
             compound = true,
+            needsApparatus = true,
         ),
         Exercise(
             "jalon_pecho", "Jalón al pecho", ESPALDA, listOf(BICEPS), POLEA, PRINCIPIANTE,
@@ -215,11 +217,233 @@ object ExerciseCatalog {
             "elevacion_piernas", "Elevación de piernas colgado", ABDOMEN, emptyList(), PESO_CORPORAL, INTERMEDIO,
             "Colgado de una barra, eleva las piernas (o rodillas) sin balancearte.",
             listOf("Intenta enrollar la pelvis al final.", "Empieza con rodillas flexionadas."),
+            needsApparatus = true,
         ),
         Exercise(
             "rueda_abdominal", "Rueda abdominal", ABDOMEN, emptyList(), PESO_CORPORAL, AVANZADO,
             "De rodillas, rueda hacia delante extendiendo el cuerpo y vuelve usando el abdomen.",
             listOf("No dejes que la zona lumbar se hunda.", "Acorta el recorrido hasta tener fuerza."),
+            needsApparatus = true,
+        ),
+
+        // =============== EJERCICIOS PARA CASA ===============
+        // ---------- Pecho ----------
+        Exercise(
+            "flexiones_declinadas", "Flexiones declinadas", PECHO, listOf(HOMBROS, TRICEPS), PESO_CORPORAL, INTERMEDIO,
+            "Flexiones con los pies elevados sobre una silla o el sofá. Baja hasta casi tocar el suelo con el pecho.",
+            listOf("Cuanto más altos los pies, más trabaja el pectoral superior y el hombro.", "Mantén el cuerpo recto como una tabla."),
+            compound = true,
+        ),
+        Exercise(
+            "flexiones_abiertas", "Flexiones con agarre abierto", PECHO, listOf(HOMBROS), PESO_CORPORAL, PRINCIPIANTE,
+            "Manos bastante más anchas que los hombros. Baja lento y empuja apretando el pecho.",
+            listOf("Baja en 3 segundos para hacerlas más difíciles sin peso.", "Si te cuestan, apoya las rodillas."),
+            compound = true,
+        ),
+        Exercise(
+            "press_suelo_mancuernas", "Press en el suelo con mancuernas", PECHO, listOf(TRICEPS, HOMBROS), MANCUERNAS, PRINCIPIANTE,
+            "Tumbado en el suelo con rodillas flexionadas, empuja las mancuernas hacia arriba y baja hasta que los codos toquen el suelo.",
+            listOf("Sustituye al press de banca si no tienes banco.", "Pausa 1 segundo con los codos en el suelo."),
+            compound = true,
+        ),
+        Exercise(
+            "aperturas_mancuernas", "Aperturas con mancuernas", PECHO, emptyList(), MANCUERNAS, PRINCIPIANTE,
+            "Tumbado (en banco o suelo), abre los brazos en arco con los codos semiflexionados y vuelve a juntarlos arriba.",
+            listOf("Usa poco peso y siente el estiramiento.", "No bloquees los codos."),
+        ),
+        // ---------- Espalda ----------
+        Exercise(
+            "remo_invertido", "Remo invertido bajo una mesa", ESPALDA, listOf(BICEPS), PESO_CORPORAL, PRINCIPIANTE,
+            "Túmbate bajo una mesa robusta, agarra el borde y tira del pecho hacia ella con el cuerpo recto.",
+            listOf("Comprueba que la mesa aguanta tu peso antes de empezar.", "Rodillas flexionadas = más fácil; piernas estiradas = más difícil."),
+            compound = true,
+        ),
+        Exercise(
+            "superman", "Superman", ESPALDA, listOf(GLUTEOS), PESO_CORPORAL, PRINCIPIANTE,
+            "Boca abajo, eleva a la vez brazos y piernas del suelo y aguanta 2 segundos arriba.",
+            listOf("Fortalece la zona lumbar.", "Mira al suelo para no forzar el cuello."),
+        ),
+        Exercise(
+            "remo_mochila", "Remo con mochila", ESPALDA, listOf(BICEPS), PESO_CORPORAL, PRINCIPIANTE,
+            "Llena una mochila con libros o botellas, inclina el torso y tira de ella hacia el abdomen.",
+            listOf("Ajusta el peso añadiendo o quitando libros.", "Espalda recta durante todo el movimiento."),
+            compound = true,
+        ),
+        Exercise(
+            "pullover_mancuerna", "Pull-over con mancuerna", ESPALDA, listOf(PECHO), MANCUERNAS, INTERMEDIO,
+            "Tumbado, sujeta una mancuerna con ambas manos sobre el pecho y llévala hacia atrás por encima de la cabeza con los brazos casi rectos.",
+            listOf("Estira el dorsal sin arquear la espalda.", "Movimiento lento y controlado."),
+        ),
+        // ---------- Hombros ----------
+        Exercise(
+            "flexiones_pica", "Flexiones en pica", HOMBROS, listOf(TRICEPS), PESO_CORPORAL, INTERMEDIO,
+            "Con la cadera alta formando una V invertida, flexiona los codos acercando la cabeza al suelo y empuja.",
+            listOf("Es el press de hombro sin peso.", "Eleva los pies en una silla para hacerlas más difíciles."),
+            compound = true,
+        ),
+        Exercise(
+            "plancha_toque_hombro", "Plancha con toque de hombro", HOMBROS, listOf(ABDOMEN), PESO_CORPORAL, PRINCIPIANTE,
+            "En posición de flexión con brazos estirados, toca el hombro contrario con una mano alternando sin mover la cadera.",
+            listOf("Pies separados para tener más estabilidad.", "Lento y controlado."),
+        ),
+        Exercise(
+            "ytw", "Y-T-W en el suelo", HOMBROS, listOf(ESPALDA), PESO_CORPORAL, PRINCIPIANTE,
+            "Boca abajo, eleva los brazos formando una Y, luego una T y luego una W. Cada letra cuenta como una repetición.",
+            listOf("Excelente para la postura y la salud del hombro.", "Pulgares hacia arriba."),
+        ),
+        Exercise(
+            "pajaros_mancuernas", "Pájaros con mancuernas", HOMBROS, listOf(ESPALDA), MANCUERNAS, PRINCIPIANTE,
+            "Inclinado hacia delante, abre los brazos hacia los lados con los codos ligeramente flexionados.",
+            listOf("Trabaja el deltoides posterior.", "Usa poco peso y no balancees el torso."),
+        ),
+        // ---------- Bíceps ----------
+        Exercise(
+            "curl_mochila", "Curl con mochila", BICEPS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Sujeta una mochila con peso por las asas y flexiona los codos como en un curl.",
+            listOf("Codos pegados al cuerpo.", "Baja en 3 segundos."),
+        ),
+        Exercise(
+            "curl_toalla", "Curl isométrico con toalla", BICEPS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Pisa el centro de una toalla, agarra los extremos y tira hacia arriba con todas tus fuerzas con el codo a 90º. Las 'reps' son segundos.",
+            listOf("Aprieta el bíceps al máximo durante todo el tiempo.", "Respira, no bloquees la respiración."),
+        ),
+        Exercise(
+            "curl_concentrado", "Curl concentrado", BICEPS, emptyList(), MANCUERNAS, PRINCIPIANTE,
+            "Sentado, apoya el codo en la cara interna del muslo y sube la mancuerna hacia el hombro.",
+            listOf("Gira la muñeca hacia fuera al subir.", "Aprieta 1 segundo arriba."),
+        ),
+        // ---------- Tríceps ----------
+        Exercise(
+            "fondos_silla", "Fondos en silla", TRICEPS, listOf(PECHO, HOMBROS), PESO_CORPORAL, PRINCIPIANTE,
+            "Apoya las manos en el borde de una silla estable a tu espalda y baja flexionando los codos hasta 90º.",
+            listOf("Codos hacia atrás, no hacia los lados.", "Pies más lejos = más difícil."),
+        ),
+        Exercise(
+            "flexiones_cerradas_rodillas", "Flexiones cerradas de rodillas", TRICEPS, listOf(PECHO), PESO_CORPORAL, PRINCIPIANTE,
+            "Flexiones apoyando las rodillas, con las manos a la anchura de los hombros y los codos pegados al cuerpo.",
+            listOf("Paso previo a las flexiones diamante.", "Baja hasta casi tocar el suelo."),
+        ),
+        Exercise(
+            "flexiones_diamante", "Flexiones diamante", TRICEPS, listOf(PECHO), PESO_CORPORAL, INTERMEDIO,
+            "Flexiones con las manos juntas formando un rombo con pulgares e índices bajo el pecho.",
+            listOf("Codos pegados al cuerpo.", "Si te cuestan, apoya las rodillas."),
+            compound = true,
+        ),
+        Exercise(
+            "extension_mancuerna", "Extensión de tríceps sobre la cabeza", TRICEPS, emptyList(), MANCUERNAS, PRINCIPIANTE,
+            "Sujeta una mancuerna con ambas manos por encima de la cabeza y bájala por detrás flexionando solo los codos.",
+            listOf("Estira mucho la cabeza larga del tríceps.", "Codos apuntando al techo."),
+        ),
+        Exercise(
+            "patada_triceps", "Patada de tríceps", TRICEPS, emptyList(), MANCUERNAS, PRINCIPIANTE,
+            "Inclinado con el brazo pegado al cuerpo, extiende el codo llevando la mancuerna hacia atrás.",
+            listOf("Solo se mueve el antebrazo.", "Aprieta 1 segundo con el brazo estirado."),
+        ),
+        // ---------- Cuádriceps ----------
+        Exercise(
+            "sentadilla_libre", "Sentadilla con peso corporal", CUADRICEPS, listOf(GLUTEOS), PESO_CORPORAL, PRINCIPIANTE,
+            "Pies a la anchura de los hombros, baja como si te sentaras lo más profundo posible y sube.",
+            listOf("Brazos al frente para equilibrarte.", "Para progresar: más reps, más lento o pausa abajo."),
+            compound = true,
+        ),
+        Exercise(
+            "sentadilla_bulgara", "Sentadilla búlgara", CUADRICEPS, listOf(GLUTEOS), PESO_CORPORAL, INTERMEDIO,
+            "Apoya el empeine del pie trasero en una silla y baja con la pierna delantera hasta que la rodilla trasera casi toque el suelo.",
+            listOf("Uno de los mejores ejercicios de pierna sin peso.", "Añade una mochila o mancuernas cuando sea fácil."),
+            compound = true,
+        ),
+        Exercise(
+            "zancadas_atras", "Zancadas hacia atrás", CUADRICEPS, listOf(GLUTEOS, ISQUIOS), PESO_CORPORAL, PRINCIPIANTE,
+            "Da un paso largo hacia atrás y baja hasta que la rodilla trasera casi toque el suelo. Alterna piernas.",
+            listOf("Más amables con la rodilla que las zancadas hacia delante.", "Torso erguido."),
+            compound = true,
+        ),
+        Exercise(
+            "sentadilla_pared", "Sentadilla isométrica en pared", CUADRICEPS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Espalda contra la pared y rodillas a 90º, como sentado en una silla invisible. Las 'reps' son segundos.",
+            listOf("Ideal para terminar la sesión de pierna.", "Peso en los talones."),
+        ),
+        // ---------- Isquios ----------
+        Exercise(
+            "peso_muerto_rumano_mancuernas", "Peso muerto rumano con mancuernas", ISQUIOS, listOf(GLUTEOS), MANCUERNAS, PRINCIPIANTE,
+            "Con las mancuernas delante de los muslos, lleva la cadera atrás bajándolas pegadas a las piernas hasta notar estiramiento.",
+            listOf("Espalda neutra siempre.", "Rodillas ligeramente flexionadas y fijas."),
+            compound = true,
+        ),
+        Exercise(
+            "puente_isquios", "Puente de isquios con talones en silla", ISQUIOS, listOf(GLUTEOS), PESO_CORPORAL, PRINCIPIANTE,
+            "Tumbado boca arriba con los talones sobre una silla, eleva la cadera empujando con los talones.",
+            listOf("Cuanto más estiradas las piernas, más trabajan los isquios.", "Hazlo a una pierna para más dificultad."),
+        ),
+        Exercise(
+            "curl_nordico", "Curl nórdico", ISQUIOS, emptyList(), PESO_CORPORAL, AVANZADO,
+            "De rodillas con los talones sujetos (bajo un sofá), déjate caer hacia delante lo más lento posible y ayúdate con las manos.",
+            listOf("Muy exigente: empieza solo con la bajada.", "Excelente para prevenir lesiones de isquios."),
+        ),
+        // ---------- Glúteos ----------
+        Exercise(
+            "puente_gluteo", "Puente de glúteo", GLUTEOS, listOf(ISQUIOS), PESO_CORPORAL, PRINCIPIANTE,
+            "Tumbado boca arriba con rodillas flexionadas, eleva la cadera apretando glúteos y baja controlado.",
+            listOf("Aprieta 2 segundos arriba.", "Pon una mancuerna o mochila sobre la cadera para progresar."),
+        ),
+        Exercise(
+            "hip_thrust_una_pierna", "Hip thrust a una pierna", GLUTEOS, listOf(ISQUIOS), PESO_CORPORAL, INTERMEDIO,
+            "Espalda alta apoyada en el sofá, una pierna en el aire, sube la cadera con la pierna apoyada.",
+            listOf("Mantén la pelvis nivelada.", "Mismas reps con cada pierna."),
+            compound = true,
+        ),
+        Exercise(
+            "patada_cuadrupedia", "Patada de glúteo en cuadrupedia", GLUTEOS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "A cuatro patas, lleva una pierna hacia atrás y arriba con la rodilla flexionada.",
+            listOf("No arquees la zona lumbar.", "Aprieta el glúteo arriba."),
+        ),
+        Exercise(
+            "sentadilla_sumo_mancuerna", "Sentadilla sumo con mancuerna", GLUTEOS, listOf(CUADRICEPS), MANCUERNAS, PRINCIPIANTE,
+            "Pies muy abiertos y puntas hacia fuera, sujeta una mancuerna entre las piernas y baja recto.",
+            listOf("Rodillas en la dirección de los pies.", "Enfatiza glúteos y aductores."),
+            compound = true,
+        ),
+        // ---------- Gemelos ----------
+        Exercise(
+            "gemelos_escalon", "Elevación de talones en escalón", GEMELOS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Con la punta de los pies en un escalón, sube los talones lo más alto posible y baja hasta estirar.",
+            listOf("Hazlo a una pierna cuando sea fácil.", "Pausa abajo en estiramiento."),
+        ),
+        Exercise(
+            "gemelos_mancuerna", "Elevación de talones a una pierna con mancuerna", GEMELOS, emptyList(), MANCUERNAS, PRINCIPIANTE,
+            "De pie sobre un escalón con una pierna y una mancuerna en la mano del mismo lado, eleva el talón.",
+            listOf("Apóyate en la pared con la otra mano.", "Rango completo."),
+        ),
+        Exercise(
+            "gemelos_una_pierna", "Elevación de talones a una pierna", GEMELOS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "De pie sobre una pierna (en el suelo o en un escalón), eleva el talón lo más alto posible y baja lento.",
+            listOf("Apóyate en la pared para mantener el equilibrio.", "Pausa 1 segundo arriba."),
+        ),
+        Exercise(
+            "saltos_tobillo", "Saltos de tobillo", GEMELOS, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Salta en el sitio usando solo los tobillos, con las rodillas casi rectas y aterrizando suave. Las 'reps' son segundos.",
+            listOf("Como saltar a la comba sin cuerda.", "Aterriza sobre la punta del pie."),
+        ),
+        // ---------- Abdomen ----------
+        Exercise(
+            "crunch", "Crunch abdominal", ABDOMEN, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Tumbado con rodillas flexionadas, eleva los hombros del suelo enrollando la columna.",
+            listOf("No tires del cuello con las manos.", "Exhala al subir."),
+        ),
+        Exercise(
+            "elevacion_piernas_suelo", "Elevación de piernas tumbado", ABDOMEN, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Tumbado boca arriba, sube las piernas estiradas hasta la vertical y bájalas sin tocar el suelo.",
+            listOf("Pega la zona lumbar al suelo.", "Flexiona las rodillas si notas molestias."),
+        ),
+        Exercise(
+            "mountain_climbers", "Escaladores (mountain climbers)", ABDOMEN, listOf(HOMBROS), PESO_CORPORAL, PRINCIPIANTE,
+            "En posición de flexión, lleva las rodillas al pecho alternando rápido. Las 'reps' son segundos.",
+            listOf("Cadera baja y estable.", "Sirve también como cardio."),
+        ),
+        Exercise(
+            "plancha_lateral", "Plancha lateral", ABDOMEN, emptyList(), PESO_CORPORAL, PRINCIPIANTE,
+            "Apoyado en un antebrazo y el lateral del pie, mantén el cuerpo recto. Las 'reps' son segundos por lado.",
+            listOf("Trabaja los oblicuos.", "No dejes caer la cadera."),
         ),
     )
 
@@ -229,10 +453,18 @@ object ExerciseCatalog {
 
     fun byMuscle(muscle: Muscle): List<Exercise> = all.filter { it.muscle == muscle }
 
-    /** Ejercicios recomendados para un músculo según nivel: compuestos primero, sin superar el nivel. */
-    fun recommended(muscle: Muscle, level: Level): List<Exercise> =
-        byMuscle(muscle)
+    /** Prioridad: compuestos primero y, a igualdad, con material (más fácil de progresar en carga). */
+    private fun score(ex: Exercise): Int = (if (ex.compound) 2 else 0) + (if (ex.equipment != Equipment.PESO_CORPORAL) 1 else 0)
+
+    /** Ejercicios disponibles según el lugar de entrenamiento. */
+    fun available(place: TrainingPlace): List<Exercise> = all.filter { place.allows(it) }
+
+    /** Ejercicios recomendados para un músculo según lugar y nivel: compuestos primero, sin superar el nivel. */
+    fun recommended(muscle: Muscle, level: Level, place: TrainingPlace = TrainingPlace.GIMNASIO): List<Exercise> {
+        val forPlace = byMuscle(muscle).filter { place.allows(it) }
+        return forPlace
             .filter { it.level.ordinal <= level.ordinal }
-            .sortedWith(compareByDescending<Exercise> { it.compound }.thenBy { it.level.ordinal })
-            .ifEmpty { byMuscle(muscle) }
+            .sortedWith(compareByDescending<Exercise> { score(it) }.thenBy { it.level.ordinal })
+            .ifEmpty { forPlace }
+    }
 }

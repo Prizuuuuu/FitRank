@@ -24,6 +24,56 @@ enum class Goal(val label: String, val description: String, val reps: Int, val s
     RESISTENCIA("Resistencia / definir", "Más repeticiones, descansos cortos", 15, 3, 45, "Explorador"),
 }
 
+/** Dónde entrena la persona: determina qué ejercicios se pueden usar. */
+@Serializable
+enum class TrainingPlace(val label: String, val description: String, val emoji: String) {
+    GIMNASIO("Gimnasio", "Barras, máquinas, poleas y mancuernas", "🏋️"),
+    CASA_MANCUERNAS("Casa con mancuernas", "Mancuernas y tu propio peso", "🏠"),
+    CASA_SIN_EQUIPO("Casa sin equipo", "Solo tu peso corporal (y algún mueble)", "🤸");
+
+    fun allows(ex: Exercise): Boolean = when (this) {
+        GIMNASIO -> !ex.homeOnly
+        CASA_MANCUERNAS -> (ex.equipment == Equipment.MANCUERNAS || ex.equipment == Equipment.PESO_CORPORAL) && !ex.needsApparatus
+        CASA_SIN_EQUIPO -> ex.equipment == Equipment.PESO_CORPORAL && !ex.needsApparatus
+    }
+}
+
+/** Una sesión de una división semanal: nombre y grupos musculares que trabaja. */
+data class SplitDay(val name: String, val muscles: List<Muscle>)
+
+/** Cómo se organiza la semana. */
+@Serializable
+enum class SplitType(val label: String, val description: String, val days: List<SplitDay>) {
+    PERSONALIZADO(
+        "Personalizado", "Eliges los músculos y la app los reparte ~2 veces por semana", emptyList(),
+    ),
+    PUSH_PULL_LEGS(
+        "Push / Pull / Pierna", "Empuje, tirón y pierna", listOf(
+            SplitDay("Push", listOf(Muscle.PECHO, Muscle.HOMBROS, Muscle.TRICEPS)),
+            SplitDay("Pull", listOf(Muscle.ESPALDA, Muscle.BICEPS, Muscle.ABDOMEN)),
+            SplitDay("Pierna", listOf(Muscle.CUADRICEPS, Muscle.ISQUIOS, Muscle.GLUTEOS, Muscle.GEMELOS)),
+        ),
+    ),
+    SUPERIOR_BRAZOS_INFERIOR(
+        "Superior / Brazos / Inferior", "Tren superior, brazos y tren inferior", listOf(
+            SplitDay("Tren superior", listOf(Muscle.PECHO, Muscle.ESPALDA, Muscle.HOMBROS)),
+            SplitDay("Brazos", listOf(Muscle.BICEPS, Muscle.TRICEPS, Muscle.ABDOMEN)),
+            SplitDay("Tren inferior", listOf(Muscle.CUADRICEPS, Muscle.ISQUIOS, Muscle.GLUTEOS, Muscle.GEMELOS)),
+        ),
+    ),
+    TORSO_PIERNA(
+        "Torso / Pierna", "Alterna tren superior y tren inferior", listOf(
+            SplitDay("Torso", listOf(Muscle.PECHO, Muscle.ESPALDA, Muscle.HOMBROS, Muscle.BICEPS, Muscle.TRICEPS)),
+            SplitDay("Pierna", listOf(Muscle.CUADRICEPS, Muscle.ISQUIOS, Muscle.GLUTEOS, Muscle.GEMELOS, Muscle.ABDOMEN)),
+        ),
+    ),
+    CUERPO_COMPLETO(
+        "Cuerpo completo", "Todo el cuerpo en cada sesión", listOf(
+            SplitDay("Cuerpo completo", listOf(Muscle.PECHO, Muscle.ESPALDA, Muscle.HOMBROS, Muscle.CUADRICEPS, Muscle.ISQUIOS, Muscle.ABDOMEN)),
+        ),
+    ),
+}
+
 @Serializable
 enum class Level(val label: String) { PRINCIPIANTE("Principiante"), INTERMEDIO("Intermedio"), AVANZADO("Avanzado") }
 
@@ -43,7 +93,22 @@ data class Exercise(
     val howTo: String,
     val tips: List<String>,
     val compound: Boolean = false,
+    /** Necesita barra de dominadas, paralelas u otro aparato que no suele haber en casa. */
+    val needsApparatus: Boolean = false,
+) {
+    /** Ejercicios que se miden en segundos en lugar de repeticiones. */
+    val isTimed: Boolean get() = id in TIMED_IDS
+
+    /** Variante pensada para casa (mochila, silla, mesa...): no se propone en el gimnasio. */
+    val homeOnly: Boolean get() = id in HOME_ONLY_IDS
+}
+
+private val HOME_ONLY_IDS = setOf(
+    "press_suelo_mancuernas", "remo_invertido", "remo_mochila", "curl_mochila", "curl_toalla",
+    "fondos_silla", "puente_isquios", "hip_thrust_una_pierna", "flexiones_cerradas_rodillas",
 )
+
+private val TIMED_IDS = setOf("plancha", "curl_toalla", "sentadilla_pared", "mountain_climbers", "plancha_lateral", "saltos_tobillo")
 
 /** Los días se guardan como 1 = lunes … 7 = domingo (igual que java.time.DayOfWeek). */
 val ES: java.util.Locale = java.util.Locale.forLanguageTag("es-ES")
@@ -93,6 +158,8 @@ data class UserProfile(
     val bodyWeightKg: Double? = null,
     val heightCm: Int? = null,
     val goal: Goal = Goal.HIPERTROFIA,
+    val place: TrainingPlace = TrainingPlace.GIMNASIO,
+    val split: SplitType = SplitType.PERSONALIZADO,
     val level: Level = Level.PRINCIPIANTE,
     val muscles: Set<Muscle> = emptySet(),
     val trainingDays: Set<Int> = emptySet(),

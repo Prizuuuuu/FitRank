@@ -219,7 +219,7 @@ fun SegmentedBar(progress: Float, modifier: Modifier = Modifier, segments: Int =
 fun XpBar(info: LevelInfo, modifier: Modifier = Modifier) {
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SystemLabel("Progreso de nivel", Modifier.weight(1f), MaterialTheme.typography.labelMedium, Ice)
+            SystemLabel("Progreso", Modifier.weight(1f), MaterialTheme.typography.labelMedium, Ice)
             Text("${info.xpInLevel} / ${info.xpForNext} XP", fontFamily = Display, fontWeight = FontWeight.Bold, color = Cyan, style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.height(10.dp))

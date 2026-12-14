@@ -73,7 +73,7 @@ private fun ProfileStats(vm: AppViewModel) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(info.rank.emoji, fontSize = 48.sp)
+                com.fitrank.app.ui.components.RankEmblem(info.rank, 72.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -116,6 +116,8 @@ private fun ProfileStats(vm: AppViewModel) {
             InfoRow("Músculo más entrenado", favMuscle?.let { "${it.emoji} ${it.label}" } ?: "—")
             InfoRow("Ejercicio favorito", favExercise ?: "—")
             InfoRow("Entrenando desde", firstDate?.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", com.fitrank.app.data.ES)) ?: "—")
+            InfoRow("Lugar", "${p.place.emoji} ${p.place.label}")
+            InfoRow("División", p.split.label)
             InfoRow("Días de entreno", p.trainingDays.sorted().joinToString(" ") { DAY_SHORT[it - 1] })
             InfoRow("Músculos objetivo", p.muscles.joinToString { it.label })
         }
@@ -176,7 +178,7 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
         heightCm = height.toIntOrNull()?.takeIf { it in 100..250 },
     )
 
-    val planChanged = p.muscles != current.muscles || p.trainingDays != current.trainingDays || p.goal != current.goal || p.level != current.level
+    val planChanged = p.place != current.place || p.split != current.split || p.muscles != current.muscles || p.trainingDays != current.trainingDays || p.goal != current.goal || p.level != current.level
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle("Datos personales")
@@ -202,10 +204,20 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("Músculos a trabajar", fontWeight = FontWeight.Bold)
-        MuscleChips(p.muscles) { m -> p = p.copy(muscles = if (m in p.muscles) p.muscles - m else p.muscles + m); saved = false }
+        Spacer(Modifier.height(8.dp))
+        Text("Dónde entrenas", fontWeight = FontWeight.Bold)
+        PlaceSelector(p.place) { p = p.copy(place = it); saved = false }
+        Spacer(Modifier.height(8.dp))
+        Text("División semanal", fontWeight = FontWeight.Bold)
+        SplitSelector(p.split) { p = p.copy(split = it).withSplitMuscles(); saved = false }
+        if (p.split == com.fitrank.app.data.SplitType.PERSONALIZADO) {
+            Spacer(Modifier.height(8.dp))
+            Text("Músculos a trabajar", fontWeight = FontWeight.Bold)
+            MuscleChips(p.muscles) { m -> p = p.copy(muscles = if (m in p.muscles) p.muscles - m else p.muscles + m); saved = false }
+        }
         Text("Días de entreno", fontWeight = FontWeight.Bold)
         DayChips(p.trainingDays) { d -> p = p.copy(trainingDays = if (d in p.trainingDays) p.trainingDays - d else p.trainingDays + d); saved = false }
+        Text(recommendedDays(p.split), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(Modifier.height(12.dp))
         Button(

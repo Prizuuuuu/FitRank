@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.fitrank.app.data.Exercise
 import com.fitrank.app.data.ExerciseCatalog
 import com.fitrank.app.data.Muscle
+import com.fitrank.app.data.TrainingPlace
 
 @Composable
 fun MuscleFilterRow(selected: Muscle?, onSelect: (Muscle?) -> Unit) {
@@ -21,6 +22,20 @@ fun MuscleFilterRow(selected: Muscle?, onSelect: (Muscle?) -> Unit) {
             FilterChip(selected = selected == m, onClick = { onSelect(m) }, label = { Text(m.label) })
         }
     }
+}
+
+fun filteredExercises(muscle: Muscle?, place: TrainingPlace?): List<Exercise> =
+    (if (muscle == null) ExerciseCatalog.all else ExerciseCatalog.byMuscle(muscle))
+        .filter { place == null || place.allows(it) }
+
+/** Chip para mostrar solo los ejercicios que se pueden hacer en tu lugar de entrenamiento. */
+@Composable
+fun PlaceToggle(place: TrainingPlace, onlyAvailable: Boolean, onChange: (Boolean) -> Unit) {
+    FilterChip(
+        selected = onlyAvailable,
+        onClick = { onChange(!onlyAvailable) },
+        label = { Text(if (onlyAvailable) "${place.emoji} Solo para: ${place.label}" else "Mostrando todos los ejercicios") },
+    )
 }
 
 @Composable
@@ -36,17 +51,19 @@ fun ExerciseRow(ex: Exercise, onClick: () -> Unit) {
 
 /** Diálogo para elegir un ejercicio del catálogo. */
 @Composable
-fun ExercisePickerDialog(initialMuscle: Muscle? = null, onDismiss: () -> Unit, onPick: (Exercise) -> Unit) {
+fun ExercisePickerDialog(place: TrainingPlace, initialMuscle: Muscle? = null, onDismiss: () -> Unit, onPick: (Exercise) -> Unit) {
     var filter by remember { mutableStateOf(initialMuscle) }
+    var onlyAvailable by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
         title = { Text("Añadir ejercicio") },
         text = {
             Column {
+                PlaceToggle(place, onlyAvailable) { onlyAvailable = it }
                 MuscleFilterRow(filter) { filter = it }
                 Spacer(Modifier.height(8.dp))
-                val list = if (filter == null) ExerciseCatalog.all else ExerciseCatalog.byMuscle(filter!!)
+                val list = filteredExercises(filter, if (onlyAvailable) place else null)
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(list, key = { it.id }) { ex -> ExerciseRow(ex) { onPick(ex) } }
                 }

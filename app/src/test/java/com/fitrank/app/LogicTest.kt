@@ -34,6 +34,38 @@ class LogicTest {
     }
 
     @Test
+    fun everySplitAndPlaceGivesValidRoutines() {
+        for (place in TrainingPlace.entries) for (split in SplitType.entries) for (level in Level.entries) {
+            val days = if (split == SplitType.TORSO_PIERNA) setOf(1, 2, 4, 5) else setOf(1, 3, 5)
+            val profile = UserProfile(place = place, split = split, level = level, trainingDays = days, muscles = Muscle.entries.toSet())
+            val routines = RoutineGenerator.generate(profile)
+            assertEquals("$place $split", days.size, routines.size)
+            routines.forEach { r ->
+                assertTrue("$place $split ${r.name} vacía", r.exercises.size >= 3)
+                r.exercises.forEach { e ->
+                    val ex = ExerciseCatalog.get(e.exerciseId)!!
+                    assertTrue("$place no permite ${ex.name}", place.allows(ex))
+                }
+            }
+            if (level == Level.PRINCIPIANTE && split != SplitType.PERSONALIZADO) {
+                println("== $place / ${split.label}")
+                routines.forEach { r -> println("  ${r.name}: " + r.exercises.joinToString { ExerciseCatalog.get(it.exerciseId)!!.name }) }
+            }
+        }
+        // Cada músculo tiene al menos 2 ejercicios en cada lugar.
+        for (place in TrainingPlace.entries) for (m in Muscle.entries) {
+            assertTrue("$place $m", ExerciseCatalog.byMuscle(m).count { place.allows(it) } >= 2)
+        }
+    }
+
+    @Test
+    fun pplSixDaysRotatesExercises() {
+        val routines = RoutineGenerator.generate(UserProfile(split = SplitType.PUSH_PULL_LEGS, trainingDays = (1..6).toSet(), level = Level.AVANZADO))
+        assertEquals(listOf("Push A", "Pull A", "Pierna A", "Push B", "Pull B", "Pierna B"), routines.map { it.name.substringBefore(" ·") })
+        assertNotEquals(routines[0].exercises.map { it.exerciseId }, routines[3].exercises.map { it.exerciseId })
+    }
+
+    @Test
     fun levelsAndRanks() {
         assertEquals(1, Gamification.levelInfo(0).level)
         assertEquals(2, Gamification.levelInfo(Gamification.xpToNext(1)).level)

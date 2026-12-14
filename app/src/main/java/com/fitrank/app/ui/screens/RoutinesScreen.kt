@@ -151,7 +151,7 @@ fun RoutineEditorScreen(vm: AppViewModel, routineId: String, onBack: () -> Unit)
             }
         }
     }
-    if (showPicker) ExercisePickerDialog(onDismiss = { showPicker = false }) {
+    if (showPicker) ExercisePickerDialog(data.profile.place, onDismiss = { showPicker = false }) {
         exercises = exercises + newRoutineExercise(it.id, data.profile)
         showPicker = false
     }

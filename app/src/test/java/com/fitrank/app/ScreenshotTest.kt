@@ -20,6 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -31,7 +33,7 @@ class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun sampleData(): AppData {
-        val profile = UserProfile("Nico", 28, 75.0, 178, Goal.HIPERTROFIA, Level.INTERMEDIO, Muscle.entries.toSet(), setOf(1, 3, 5), true)
+        val profile = UserProfile(name = "Nico", age = 28, bodyWeightKg = 75.0, heightCm = 178, goal = Goal.HIPERTROFIA, level = Level.INTERMEDIO, split = SplitType.PUSH_PULL_LEGS, muscles = Muscle.entries.toSet(), trainingDays = setOf(1, 3, 5), onboarded = true)
         val routines = RoutineGenerator.generate(profile)
         val today = LocalDate.now()
         val logs = (0 until 14).map { i ->
@@ -43,7 +45,7 @@ class ScreenshotTest {
                 260, if (i > 0) listOf("Press de banca") else emptyList(),
             )
         }
-        return AppData(profile, routines, logs, xp = 4200, unlockedAchievements = setOf("first", "w10", "pr1", "vol10"),
+        return AppData(profile, routines, logs, xp = 26000, unlockedAchievements = setOf("first", "w10", "pr1", "vol10"),
             questChecks = mapOf(today.toString() to setOf("water")))
     }
 
@@ -74,5 +76,28 @@ class ScreenshotTest {
     @Test fun ranking() { val v = vm(); rule.setContent { FitRankTheme { RankingScreen(v) } }; shot("5_ranking") }
     @Test fun profile() { val v = vm(); rule.setContent { FitRankTheme { ProfileScreen(v) {} } }; shot("6_perfil") }
     @Test fun learn() { rule.setContent { FitRankTheme { LearnScreen {} } }; shot("7_aprende") }
+    @Test fun emblems() {
+        rule.setContent {
+            FitRankTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.fitrank.app.logic.Rank.entries.chunked(2).forEach { row ->
+                        androidx.compose.foundation.layout.Row {
+                            row.forEach { r ->
+                                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                    com.fitrank.app.ui.components.RankEmblem(r, 150.dp)
+                                    androidx.compose.material3.Text(r.label.uppercase(), color = r.color)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        shot("8_emblemas")
+    }
+    @Test fun onboardingSplit() {
+        rule.setContent { FitRankTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { com.fitrank.app.ui.screens.SplitSelector(SplitType.PUSH_PULL_LEGS) {}; com.fitrank.app.ui.screens.PlaceSelector(TrainingPlace.CASA_MANCUERNAS) {} } } }
+        shot("9_divisiones")
+    }
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
 }

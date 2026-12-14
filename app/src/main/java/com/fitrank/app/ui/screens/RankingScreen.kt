@@ -20,6 +20,7 @@ import com.fitrank.app.AppViewModel
 import com.fitrank.app.logic.Gamification
 import com.fitrank.app.logic.Rank
 import com.fitrank.app.ui.components.AppCard
+import com.fitrank.app.ui.components.RankEmblem
 import com.fitrank.app.ui.components.XpBar
 import java.time.LocalDate
 
@@ -43,7 +44,11 @@ fun RankingScreen(vm: AppViewModel) {
                 0 -> {
                     val league = Gamification.weeklyLeague(data, today, data.profile.name)
                     item {
-                        Text("Liga ${info.rank.emoji} ${info.rank.label} · semana actual", fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RankEmblem(info.rank, 44.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("LIGA ${info.rank.label.uppercase()} · SEMANA ACTUAL", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        }
                         Text(
                             "Compite por la XP ganada esta semana contra rivales virtuales de tu rango. Los 3 primeros suben al podio; la liga se reinicia cada lunes.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -70,8 +75,17 @@ fun RankingScreen(vm: AppViewModel) {
                 1 -> {
                     item {
                         AppCard {
-                            Text("${info.rank.emoji} ${info.rank.label} · Nivel ${info.level}", color = info.rank.color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                            info.rank.next?.let { Text("Siguiente rango: ${it.emoji} ${it.label} en el nivel ${it.minLevel}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            RankEmblem(info.rank, 150.dp, Modifier.align(Alignment.CenterHorizontally))
+                            Text(info.rank.label.uppercase(), Modifier.align(Alignment.CenterHorizontally), color = info.rank.color, style = MaterialTheme.typography.headlineSmall)
+                            Text("${info.rank.title} · Nivel ${info.level}", Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            info.rank.next?.let {
+                                Spacer(Modifier.height(10.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Siguiente: ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    RankEmblem(it, 28.dp, locked = true)
+                                    Text(" ${it.label} en el nivel ${it.minLevel}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             Spacer(Modifier.height(8.dp))
                             XpBar(info)
                         }
@@ -86,12 +100,12 @@ fun RankingScreen(vm: AppViewModel) {
                     items(Rank.entries.reversed()) { r ->
                         val reached = info.level >= r.minLevel
                         Row(
-                            Modifier.fillMaxWidth().alpha(if (reached) 1f else 0.45f)
+                            Modifier.fillMaxWidth().alpha(if (reached) 1f else 0.7f)
                                 .background(if (r == info.rank) r.color.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(12.dp))
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(r.emoji, fontSize = 28.sp)
+                            RankEmblem(r, 58.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(r.label, color = r.color, fontWeight = FontWeight.Bold)
