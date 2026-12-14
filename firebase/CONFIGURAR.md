@@ -14,10 +14,12 @@ Se hace una sola vez, unos 10 minutos, desde el navegador del móvil (mejor en �
 3. **Registrar app** → **Descargar google-services.json**. Los demás pasos del asistente (SDK, plugin) sáltalos: ya están hechos.
 
 ## 3. Activar el inicio de sesión anónimo
-**Compilación > Authentication > Comenzar > Método de acceso > Anónimo > Habilitar > Guardar.**
+Menú lateral **☰ > Seguridad > Authentication > Comenzar**. Pestaña **Método de acceso** (*Sign-in method*; desliza las pestañas si no la ves) **> Anónimo > Habilitar > Guardar**.
+
+(En consolas antiguas está en *Compilación > Authentication*).
 
 ## 4. Crear la base de datos
-1. **Compilación > Firestore Database > Crear base de datos**.
+1. Menú lateral **☰ > Bases de datos y almacenamiento > Firestore Database > Crear base de datos** (en consolas antiguas: *Compilación > Firestore Database*).
 2. Ubicación: `eur3 (europe-west)` o la más cercana a tus jugadores. Edición **Standard**.
 3. Empieza en **modo de producción**.
 4. Pestaña **Reglas**: borra lo que haya, pega **todo** el contenido de [`firestore.rules`](firestore.rules) y pulsa **Publicar**.
