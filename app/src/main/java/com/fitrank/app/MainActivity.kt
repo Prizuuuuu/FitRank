@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.fitrank.app.notify.Notifier
+import com.fitrank.app.logic.localDate
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -105,6 +106,15 @@ fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOp
     val session by vm.session.collectAsStateWithLifecycle()
     LaunchedEffect(openRequest) {
         if (openRequest == Notifier.OPEN_WORKOUT && session != null && currentRoute != "workout") go("workout")
+        if (openRequest == Notifier.OPEN_START_MISSION && currentRoute != "workout") {
+            val today = java.time.LocalDate.now()
+            val routine = com.fitrank.app.logic.PlayerSystem.dailyQuest(data, today).routine
+            when {
+                session != null -> go("workout")
+                routine != null && data.logs.none { it.localDate() == today } -> { vm.startWorkout(routine); go("workout") }
+                // Si no hay entreno que empezar (descanso, ya entrenó o toca reclamar), se queda en Inicio.
+            }
+        }
         if (openRequest != null) onOpenHandled()
     }
 

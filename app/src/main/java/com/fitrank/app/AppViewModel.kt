@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -114,6 +116,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var persistJob: Job? = null
 
     init {
+        // El widget se actualiza cuando cambian los datos (agrupando cambios seguidos).
+        @OptIn(kotlinx.coroutines.FlowPreview::class)
+        viewModelScope.launch {
+            data.drop(1).debounce(800).collect { com.fitrank.app.widget.WidgetUpdater.update(app) }
+        }
         Notifier.ensureChannels(app)
         ReminderScheduler.sync(app, data.value.notifications, data.value.profile.onboarded)
         // Recupera el entreno en curso si Android cerró la app (p. ej. durante un descanso).

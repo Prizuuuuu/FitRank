@@ -35,6 +35,8 @@ object Notifier {
     /** Extra del intent para abrir directamente una pantalla. */
     const val EXTRA_OPEN = "fitrank.open"
     const val OPEN_WORKOUT = "workout"
+    /** Desde el widget: continuar el entreno, iniciar la misión de hoy o ir a reclamar. */
+    const val OPEN_START_MISSION = "start_mission"
 
     private const val ACCENT = 0xFF3D7BFF.toInt()
 

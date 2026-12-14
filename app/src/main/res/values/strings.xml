@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">FitRank</string>
+    <string name="widget_description">Tu nivel, la misión del día, tu racha y el evento semanal</string>
 </resources>

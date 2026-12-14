@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista previa estática en el selector de widgets (Android 12+). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="12dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="◈ FITRANK" android:textColor="#7FD4FF" android:textSize="11sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:text="NIVEL 12  ·  PLATA" android:textColor="#DCEBFF" android:textSize="17sp" android:textStyle="bold" />
+    <ProgressBar style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="4dp" android:max="100" android:progress="65" android:progressTint="#3D7BFF" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:text="Hoy: Push" android:textColor="#DCEBFF" android:textSize="13sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Objetivos 0/4 · +250 XP" android:textColor="#7FD4FF" android:textSize="11sp" />
+</LinearLayout>
