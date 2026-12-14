@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fitrank.app.AppViewModel
 import com.fitrank.app.RestTimer
-import com.fitrank.app.SessionExercise
+import com.fitrank.app.data.SessionExercise
 import com.fitrank.app.WorkoutResult
 import com.fitrank.app.data.ExerciseCatalog
 import com.fitrank.app.logic.Gamification

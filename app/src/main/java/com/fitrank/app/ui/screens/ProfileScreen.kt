@@ -231,6 +231,9 @@ private fun ProfileSettings(vm: AppViewModel, current: UserProfile) {
         SettingSwitch("📳", "Vibración", "Vibra con los pop-ups y al terminar el descanso", appData.vibrationEnabled) { vm.setVibrationEnabled(it) }
 
         Spacer(Modifier.height(16.dp))
+        NotificationSettingsSection(vm)
+
+        Spacer(Modifier.height(16.dp))
         SectionTitle("Zona peligrosa")
         OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Text("Borrar todos mis datos")
@@ -321,7 +324,7 @@ fun WeightGoalCard(vm: AppViewModel) {
 
 
 @Composable
-private fun SettingSwitch(icon: String, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SettingSwitch(icon: String, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(icon, fontSize = 22.sp)
         Spacer(Modifier.width(12.dp))

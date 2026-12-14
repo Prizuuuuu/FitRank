@@ -13,6 +13,8 @@ App Android (Kotlin + Jetpack Compose) para entrenar en el gimnasio con gamifica
 - **Estilo "ventana del sistema"**: interfaz azul holográfica tipo videojuego, misión diaria, atributos del jugador (Fuerza, Resistencia, Constancia, Voluntad), títulos y clases.
 - **Pop-ups y celebraciones**: notificaciones animadas al completar objetivos, ejercicios, logros y récords; pantalla de "misión diaria completada" con confeti, rayos de luz, contador de XP y recompensa extra; celebración de subida de nivel y nuevo rango.
 - **Sonidos**: efectos sintetizados propios (tools/generate_sounds.py) al completar objetivos, ejercicios, logros, la misión diaria, reclamar la recompensa, subir de nivel y de rango. Se pueden desactivar en Perfil → Ajustes, igual que la vibración.
+- **Notificaciones**: recordatorio en tus días de entreno a la hora que elijas, aviso nocturno si aún no has entrenado, y cuenta atrás del descanso con aviso sonoro aunque tengas la pantalla apagada. Configurables en Perfil → Ajustes.
+- **Entreno a prueba de cierres**: el entreno en curso y el descanso se guardan en disco; si Android cierra la app, al volver sigues donde lo dejaste.
 - **Registro completo**: nombre, sexo, edad, estatura, peso, meta de peso (con IMC y ritmo saludable), problemas de salud (evitan ejercicios de riesgo y dan recomendaciones), objetivo y experiencia. Registro de peso con gráfica y celebración al alcanzar la meta.
 - **Gamificación**: XP, niveles, 8 rangos (Hierro → Leyenda) con emblemas vectoriales propios, liga semanal contra rivales virtuales, 13 logros, racha semanal, récords personales.
 - **Aprende**: catálogo de 76 ejercicios (gimnasio y casa) con instrucciones y consejos, y 20 consejos y trucos generales (consejo del día en Inicio).

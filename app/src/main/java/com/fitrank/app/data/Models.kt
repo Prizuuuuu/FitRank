@@ -242,6 +242,8 @@ data class AppData(
     val weightLog: List<WeightEntry> = emptyList(),
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
+    val notifications: NotificationSettings = NotificationSettings(),
+    val activeSession: WorkoutSession? = null,
 )
 
 /** Ejercicios que se deben evitar por los problemas de salud indicados. */

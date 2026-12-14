@@ -168,5 +168,20 @@ class ScreenshotTest {
         v.setSoundEnabled(false); waitUntil { !v.data.value.soundEnabled }
     }
 
+    @Test fun notificationSettings() {
+        val v = vm()
+        rule.setContent {
+            FitRankTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { NotificationSettingsSection(v) }
+            }
+        }
+        shot("15_notificaciones")
+    }
+
+    @Test fun workoutResting() {
+        val v = vm(); v.startWorkout(v.data.value.routines[0]); v.toggleSetDone(0, 0); v.toggleSetDone(0, 1)
+        rule.setContent { FitRankTheme { WorkoutScreen(v) {} } }; shot("16_descanso")
+    }
+
     @Test fun onboarding() { rule.setContent { FitRankTheme { OnboardingScreen {} } }; shot("0_bienvenida") }
 }

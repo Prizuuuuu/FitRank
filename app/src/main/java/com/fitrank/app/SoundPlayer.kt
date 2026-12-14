@@ -13,6 +13,7 @@ enum class Sfx(val res: Int) {
     LEVEL_UP(R.raw.sfx_level_up),
     RANK_UP(R.raw.sfx_rank_up),
     CLAIM(R.raw.sfx_claim),
+    REST(R.raw.sfx_rest),
 }
 
 /**

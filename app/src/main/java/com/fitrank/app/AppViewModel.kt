@@ -12,7 +12,15 @@ import com.fitrank.app.data.AppData
 import com.fitrank.app.data.Repository
 import com.fitrank.app.data.Routine
 import com.fitrank.app.data.RoutineExercise
+import com.fitrank.app.data.SessionExercise
+import com.fitrank.app.data.SessionSet
 import com.fitrank.app.data.SetLog
+import com.fitrank.app.data.WorkoutSession
+import com.fitrank.app.data.NotificationSettings
+import com.fitrank.app.notify.AppVisibility
+import com.fitrank.app.notify.Notifier
+import com.fitrank.app.notify.ReminderScheduler
+import com.fitrank.app.notify.RestAlarm
 import com.fitrank.app.data.UserProfile
 import com.fitrank.app.data.WorkoutLog
 import com.fitrank.app.logic.Gamification
@@ -31,10 +39,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
 
-data class SessionSet(val reps: Int, val weight: Double, val done: Boolean = false)
-data class SessionExercise(val exerciseId: String, val restSec: Int, val sets: List<SessionSet>)
-data class WorkoutSession(val routineName: String, val startMillis: Long, val exercises: List<SessionExercise>)
-data class RestTimer(val totalSec: Int, val remainingSec: Int)
+data class RestTimer(val totalSec: Int, val remainingSec: Int, val endAt: Long = 0)
 
 data class WorkoutResult(
     val breakdown: XpBreakdown,
@@ -103,6 +108,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         sounds.release()
     }
+
+    private val ctx: Application get() = getApplication()
+    private var persistJob: Job? = null
+
+    init {
+        Notifier.ensureChannels(app)
+        ReminderScheduler.sync(app, data.value.notifications, data.value.profile.onboarded)
+        // Recupera el entreno en curso si Android cerró la app (p. ej. durante un descanso).
+        data.value.activeSession?.let { saved ->
+            _session.value = saved
+            if (saved.restEndAt > 0) runRestTicker(restored = true)
+        }
+    }
+
+    /** Guarda el entreno en curso en disco (con un pequeño retraso para agrupar cambios seguidos). */
+    private fun persistSession(immediate: Boolean = false) {
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch {
+            if (!immediate) delay(400)
+            repo.update { it.copy(activeSession = _session.value) }
+        }
+    }
+
+    private fun setSession(s: WorkoutSession?) {
+        _session.value = s
+        persistSession(immediate = s == null)
+    }
+
+    /** La interfaz avisa cuando la app pasa a primer o segundo plano. */
+    fun onAppVisible(visible: Boolean) {
+        AppVisibility.foreground = visible
+        if (visible) {
+            Notifier.cancelRest(ctx)
+            // Si el descanso terminó mientras no mirabas, el contador se actualiza al volver.
+            if (_session.value?.restEndAt ?: 0L > 0) runRestTicker()
+        } else {
+            persistSession(immediate = true)
+            val s = _session.value
+            if (s != null && s.restEndAt > System.currentTimeMillis() && data.value.notifications.restAlert) {
+                Notifier.showRestCountdown(ctx, s.restEndAt, s.nextSetLabel())
+            }
+        }
+    }
+
+    // ---------------- Notificaciones ----------------
+
+    fun updateNotifications(transform: (NotificationSettings) -> NotificationSettings) = viewModelScope.launch {
+        repo.update { it.copy(notifications = transform(it.notifications)) }
+        ReminderScheduler.sync(ctx, data.value.notifications, data.value.profile.onboarded)
+        if (!data.value.notifications.restAlert) {
+            RestAlarm.cancel(ctx)
+            Notifier.cancelRest(ctx)
+        } else {
+            scheduleRestAlarm()
+        }
+    }
+
+    fun markNotificationPermissionAsked() = updateNotifications { it.copy(permissionAsked = true) }
 
     private fun emit(event: SystemEvent) {
         _events.update { it + event }
@@ -229,6 +292,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 weightLog = p.bodyWeightKg?.let { kg -> listOf(com.fitrank.app.data.WeightEntry(System.currentTimeMillis(), kg)) } ?: emptyList(),
             )
         }
+        ReminderScheduler.sync(ctx, data.value.notifications, onboarded = true)
         emit(SystemEvent.Toast("Jugador registrado", "Tu plan está listo. ¡Completa tu primera misión!", 0, "⚡", SystemEvent.ToastKind.MISION))
     }
 
@@ -251,7 +315,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetAll() = viewModelScope.launch {
         cancelWorkout()
+        persistJob?.cancel()
         repo.update { AppData() }
+        ReminderScheduler.sync(ctx, data.value.notifications, onboarded = false)
     }
 
     /** Marca o desmarca un hábito de la misión diaria de hoy (+/- XP). */
@@ -278,19 +344,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startWorkout(routine: Routine) {
         val logs = data.value.logs
-        _session.value = WorkoutSession(
+        setSession(WorkoutSession(
             routineName = routine.name,
             startMillis = System.currentTimeMillis(),
             exercises = routine.exercises.map { re ->
                 val lastWeight = lastWeightFor(re.exerciseId, logs)
                 SessionExercise(re.exerciseId, re.restSec, List(re.sets) { SessionSet(re.reps, lastWeight) })
             },
-        )
+        ))
         _result.value = null
     }
 
     fun startEmptyWorkout() {
-        _session.value = WorkoutSession("Entreno libre", System.currentTimeMillis(), emptyList())
+        setSession(WorkoutSession("Entreno libre", System.currentTimeMillis(), emptyList()))
         _result.value = null
     }
 
@@ -306,7 +372,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ?.sets?.filter { it.exerciseId == exerciseId }
             ?.joinToString(", ") { "${formatKg(it.weight)} × ${it.reps}" }
 
-    private fun editSession(block: (WorkoutSession) -> WorkoutSession) = _session.update { it?.let(block) }
+    private fun editSession(block: (WorkoutSession) -> WorkoutSession) {
+        _session.update { it?.let(block) }
+        persistSession()
+    }
 
     private fun editExercise(index: Int, block: (SessionExercise) -> SessionExercise) = editSession { s ->
         s.copy(exercises = s.exercises.mapIndexed { i, e -> if (i == index) block(e) else e })
@@ -356,16 +425,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun removeExercise(exIndex: Int) = editSession { s -> s.copy(exercises = s.exercises.filterIndexed { i, _ -> i != exIndex }) }
 
     fun cancelWorkout() {
-        _session.value = null
         skipRest()
+        setSession(null)
     }
 
     fun finishWorkout() {
         val s = _session.value ?: return
         val sets = s.exercises.flatMap { e -> e.sets.filter { it.done }.map { SetLog(e.exerciseId, it.reps, it.weight) } }
         skipRest()
+        persistJob?.cancel()
         _session.value = null
-        if (sets.isEmpty()) return
+        if (sets.isEmpty()) { persistSession(immediate = true); return }
         viewModelScope.launch {
             val today = LocalDate.now()
             val before = data.value
@@ -381,7 +451,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             )
             var newAch = emptyList<String>()
             repo.update { d ->
-                val updated = d.copy(logs = d.logs + log, xp = d.xp + breakdown.total)
+                val updated = d.copy(logs = d.logs + log, xp = d.xp + breakdown.total, activeSession = null)
                 val unlocked = Gamification.computeUnlocked(updated, today)
                 newAch = (unlocked - d.unlockedAchievements).toList()
                 updated.copy(unlockedAchievements = d.unlockedAchievements + unlocked)
@@ -408,24 +478,78 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Temporizador de descanso ----------------
 
     fun startRest(seconds: Int) {
+        if (seconds <= 0) { skipRest(); return }
+        editSession { it.copy(restEndAt = System.currentTimeMillis() + seconds * 1000L, restTotalSec = seconds) }
+        runRestTicker()
+        scheduleRestAlarm()
+    }
+
+    /**
+     * Cuenta atrás basada en la hora real (no en ticks), así no se desfasa si el teléfono
+     * se duerme o la app pasa a segundo plano.
+     */
+    private fun runRestTicker(restored: Boolean = false) {
         restJob?.cancel()
-        if (seconds <= 0) return
-        _rest.value = RestTimer(seconds, seconds)
         restJob = viewModelScope.launch {
-            while ((_rest.value?.remainingSec ?: 0) > 0) {
-                delay(1000)
-                _rest.update { it?.copy(remainingSec = it.remainingSec - 1) }
+            while (true) {
+                val s = _session.value
+                if (s == null || s.restEndAt <= 0) { _rest.value = null; break }
+                val now = System.currentTimeMillis()
+                val remainingMs = s.restEndAt - now
+                if (remainingMs <= 0) {
+                    _rest.value = null
+                    editSession { it.copy(restEndAt = 0, restTotalSec = 0) }
+                    // Un descanso que terminó hace rato (app cerrada) se descarta en silencio.
+                    if (!(restored && remainingMs < -3000)) onRestFinished()
+                    break
+                }
+                val remaining = ((remainingMs + 999) / 1000).toInt()
+                if (_rest.value?.remainingSec != remaining || _rest.value?.endAt != s.restEndAt) {
+                    _rest.value = RestTimer(s.restTotalSec.coerceAtLeast(remaining), remaining, s.restEndAt)
+                }
+                delay(200)
             }
-            _rest.value = null
+        }
+    }
+
+    private fun onRestFinished() {
+        // Con la app a la vista avisa la propia app; en segundo plano lo hace la notificación programada.
+        if (AppVisibility.foreground || !data.value.notifications.restAlert) {
+            RestAlarm.cancel(ctx)
+            playSfx(Sfx.REST)
             vibrate()
         }
     }
 
-    fun addRestTime(seconds: Int) = _rest.update { it?.copy(remainingSec = (it.remainingSec + seconds).coerceAtLeast(1), totalSec = (it.totalSec + seconds).coerceAtLeast(1)) }
+    private fun scheduleRestAlarm() {
+        val s = _session.value
+        if (s == null || s.restEndAt <= System.currentTimeMillis() || !data.value.notifications.restAlert) {
+            RestAlarm.cancel(ctx)
+            return
+        }
+        val silent = !data.value.soundEnabled && !data.value.vibrationEnabled
+        RestAlarm.schedule(ctx, s.restEndAt, s.nextSetLabel(), silent)
+        if (!AppVisibility.foreground) Notifier.showRestCountdown(ctx, s.restEndAt, s.nextSetLabel())
+    }
+
+    fun addRestTime(seconds: Int) {
+        val s = _session.value ?: return
+        if (s.restEndAt <= 0) return
+        val now = System.currentTimeMillis()
+        val newEnd = (s.restEndAt + seconds * 1000L).coerceAtLeast(now + 1000)
+        val newTotal = (s.restTotalSec + seconds).coerceAtLeast(1)
+        editSession { it.copy(restEndAt = newEnd, restTotalSec = newTotal) }
+        _rest.value = null
+        runRestTicker()
+        scheduleRestAlarm()
+    }
 
     fun skipRest() {
         restJob?.cancel()
         _rest.value = null
+        if ((_session.value?.restEndAt ?: 0L) > 0) editSession { it.copy(restEndAt = 0, restTotalSec = 0) }
+        RestAlarm.cancel(ctx)
+        Notifier.cancelRest(ctx)
     }
 
     private fun vibrate(pattern: LongArray = longArrayOf(0, 300, 150, 300, 150, 500)) {

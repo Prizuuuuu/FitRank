@@ -1,6 +1,19 @@
 package com.fitrank.app
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.fitrank.app.notify.Notifier
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,10 +44,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
+    /** Pantalla a abrir al tocar una notificación (p. ej. el entreno en curso). */
+    private var openRequest by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FitRankTheme { FitRankApp() } }
+        if (savedInstanceState == null) openRequest = intent?.getStringExtra(Notifier.EXTRA_OPEN)
+        setContent { FitRankTheme { FitRankApp(vm, openRequest, onOpenHandled = { openRequest = null }) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(Notifier.EXTRA_OPEN)?.let { openRequest = it }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vm.onAppVisible(true)
+    }
+
+    override fun onStop() {
+        vm.onAppVisible(false)
+        super.onStop()
     }
 }
 
@@ -50,7 +84,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun FitRankApp(vm: AppViewModel = viewModel()) {
+fun FitRankApp(vm: AppViewModel = viewModel(), openRequest: String? = null, onOpenHandled: () -> Unit = {}) {
     val data by vm.data.collectAsStateWithLifecycle()
 
     if (!data.profile.onboarded) {
@@ -64,6 +98,26 @@ fun FitRankApp(vm: AppViewModel = viewModel()) {
     val showBar = tabs.any { it.route == currentRoute }
 
     fun go(route: String) = nav.navigate(route)
+
+    // Al tocar la notificación del descanso se vuelve directamente al entreno.
+    val session by vm.session.collectAsStateWithLifecycle()
+    LaunchedEffect(openRequest) {
+        if (openRequest == Notifier.OPEN_WORKOUT && session != null && currentRoute != "workout") go("workout")
+        if (openRequest != null) onOpenHandled()
+    }
+
+    // Android 13+: pide permiso para notificaciones una vez, tras crear el perfil.
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !data.notifications.permissionAsked &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            kotlinx.coroutines.delay(1200)
+            vm.markNotificationPermissionAsked()
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     val events by vm.events.collectAsStateWithLifecycle()
     val result by vm.result.collectAsStateWithLifecycle()

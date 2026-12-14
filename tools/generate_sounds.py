@@ -169,6 +169,15 @@ def sfx_claim():
     return finish(x, 0.75)
 
 
+def sfx_rest():
+    """Fin del descanso: tres pulsos ascendentes, claros incluso con ruido de gimnasio."""
+    x = silence(0.95)
+    for i, n in enumerate(["E6", "E6", "A6"]):
+        place(x, bell(note(n), 0.35 if i < 2 else 0.6, decay=9 if i < 2 else 5, bright=1.2), i * 0.16)
+    place(x, bell(note("A5"), 0.6, decay=5, amp=0.35), 0.32)
+    return finish(x, 0.85)
+
+
 SOUNDS = {
     "sfx_mission": sfx_mission,
     "sfx_task": sfx_task,
@@ -177,6 +186,7 @@ SOUNDS = {
     "sfx_level_up": sfx_level_up,
     "sfx_rank_up": sfx_rank_up,
     "sfx_claim": sfx_claim,
+    "sfx_rest": sfx_rest,
 }
 
 
@@ -196,5 +206,9 @@ def write_ogg(name, samples):
 
 
 if __name__ == "__main__":
+    import sys
+    only = set(sys.argv[1:])  # p. ej.: python3 tools/generate_sounds.py sfx_rest
     for name, fn in SOUNDS.items():
+        if only and name not in only:
+            continue
         write_ogg(name, fn())
